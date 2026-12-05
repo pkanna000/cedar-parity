@@ -1,9 +1,11 @@
 """cedar-oracle command line.
 
-  cedar-oracle check   [--example rbac] [POLICY]      score a .cedar file (default: the reference)
-  cedar-oracle draft   --model M [--provider bedrock|openai]   a model writes Cedar, oracle checks
-  cedar-oracle decide  --model M [--provider bedrock|openai]   a model decides alone (no Cedar)
-  cedar-oracle redteam [--evaluator naive|guarded]     differential test against real Cedar
+  cedar-oracle check    [POLICY]                       score a .cedar file (default: the reference)
+  cedar-oracle draft    --model M [--effort medium,max]  a model writes Cedar, the oracle checks it
+  cedar-oracle decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
+  cedar-oracle sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
+  cedar-oracle estimate --model M                         projected cost and time before you spend
+  cedar-oracle redteam  [--evaluator naive|guarded]      differential test against real Cedar
 """
 
 from __future__ import annotations
@@ -15,7 +17,18 @@ from datetime import datetime
 from pathlib import Path
 
 from .core import check
-from .examples import SPECS
+from .models import EFFORTS, PRICES, READ_TIMEOUT_S
+from .specs import SPECS
+
+
+def _efforts(value: str | None) -> list[str | None]:
+    if not value:
+        return [None]
+    out = [v.strip() for v in value.split(",") if v.strip()]
+    bad = [v for v in out if v not in EFFORTS]
+    if bad:
+        raise SystemExit(f"unknown effort {bad}; choose from {', '.join(EFFORTS)}")
+    return out
 
 
 def _client(args):
@@ -23,31 +36,99 @@ def _client(args):
     if args.provider == "bedrock":
         from .models import BedrockClient
 
-        return BedrockClient(args.model, args.region, args.max_tokens, args.effort, price)
+        return BedrockClient(args.model, args.region, args.max_tokens, None, price, read_timeout=args.timeout)
     from .models import OpenAICompatClient
 
-    return OpenAICompatClient(args.model, args.base_url, args.max_tokens, args.effort, price)
+    return OpenAICompatClient(args.model, args.base_url, args.max_tokens, None, price, api_key_env=args.api_key_env)
 
 
 def _save(out: dict, args, kind: str) -> Path:
     results = Path(args.results)
     results.mkdir(parents=True, exist_ok=True)
-    tag = getattr(args, "model", None) or "reference"
-    tag = tag.replace(":", "_").replace("/", "_")
+    tag = (getattr(args, "model", None) or "reference").replace(":", "_").replace("/", "_")
     path = results / f"{kind}-{tag}-{datetime.now():%Y%m%d-%H%M%S}.json"
     path.write_text(json.dumps(out, indent=1, default=str))
     return path
 
 
-def _brief(out: dict) -> dict:
-    def trim(d):
-        if isinstance(d, dict):
-            return {k: trim(v) for k, v in d.items() if k not in ("mismatches", "policies", "rows")}
-        if isinstance(d, list):
-            return [trim(x) for x in d]
-        return d
+def _brief(out):
+    if isinstance(out, dict):
+        return {k: _brief(v) for k, v in out.items() if k not in ("mismatches", "policies", "rows")}
+    if isinstance(out, list):
+        return [_brief(x) for x in out]
+    return out
 
-    return trim(out)
+
+def _model_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--example", default="rbac", choices=sorted(SPECS))
+    p.add_argument("--model", required=True, help="e.g. us.amazon.ergo-1.0 or amazon/ergo-1.0")
+    p.add_argument("--provider", choices=["bedrock", "openai"], default="bedrock")
+    p.add_argument("--region", default="us-east-1")
+    p.add_argument("--base-url", default="https://openrouter.ai/api/v1")
+    p.add_argument("--api-key-env", help="env var holding the key (default: by host)")
+    p.add_argument("--max-tokens", type=int, help="output budget per call (default: by effort)")
+    p.add_argument("--timeout", type=int, default=READ_TIMEOUT_S, help="read timeout in seconds")
+    p.add_argument("--price", help="USD per million tokens as IN,OUT, e.g. 1,3")
+    p.add_argument("--cache", action="store_true", help="mark the shared prompt prefix cacheable (Bedrock)")
+    p.add_argument("--concurrency", type=int, default=8, help="parallel calls for decide")
+    p.add_argument("--max-cost", type=float, help="stop issuing calls past this many USD")
+
+
+def _sweep_row(effort, out) -> dict:
+    u = out["usage"]
+    if out["experiment"] == "draft":
+        quality = {"passed": out["passed"], "rounds": out["rounds_used"], "false_permits": out["false_permits"]}
+    else:
+        s = out["score"]
+        quality = {"accuracy": s["accuracy"], "false_permits": s["false_permits"], "no_answer": out["no_answer"]}
+    return {"effort": effort, **quality, "output_tokens_per_call": u["output_tokens_per_call"],
+            "reasoning_tokens": u["reasoning_tokens"], "seconds_p50": u["seconds_p50"],
+            "seconds_p95": u["seconds_p95"], "truncated": u["truncated"], "cost_usd": u["cost_usd"]}
+
+
+def _markdown(rows: list[dict]) -> str:
+    if not rows:
+        return ""
+    cols = list(rows[0])
+    lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    lines += ["| " + " | ".join(str(r.get(c, "")) for c in cols) + " |" for r in rows]
+    return "\n".join(lines)
+
+
+def _estimate(args) -> dict:
+    """Projection from prompt sizes and assumptions. Every assumption is a flag."""
+    from .runs import DECIDE_SYSTEM, DRAFT_SYSTEM
+
+    spec = SPECS[args.example]()
+    source = spec.source.read_text()
+    n = len(spec.cases())
+    draft_in = (len(DRAFT_SYSTEM) + len(spec.schema_hint) + len(source)) / 4
+    answer = len(spec.reference.read_text()) / 4
+    decide_sys = (len(DECIDE_SYSTEM) + len(source)) / 4
+    decide_user = 120.0
+    pin, pout = PRICES.get(args.model, (1.0, 3.0)) if not args.price else tuple(map(float, args.price.split(",")))
+    rows = []
+    for out_tok in [int(x) for x in args.out_per_call.split(",")]:
+        lat = args.ttft + out_tok / args.tps
+        dec_in = n * (decide_sys + decide_user)
+        dec_cost = dec_in / 1e6 * pin + n * out_tok / 1e6 * pout
+        rows.append({
+            "output_tokens_per_call": out_tok,
+            "seconds_per_call": round(lat, 1),
+            "over_boto3_default_60s": lat > 60,
+            "draft_cost_per_round": round(draft_in / 1e6 * pin + (out_tok + answer) / 1e6 * pout, 4),
+            "decide_cost_192_calls": round(dec_cost, 2),
+            f"decide_minutes_at_concurrency_{args.concurrency}": round(n * lat / args.concurrency / 60, 1),
+        })
+    return {
+        "experiment": "estimate", "model": args.model, "cases": n,
+        "assumptions": {"tokens_per_char": 0.25, "ttft_s": args.ttft, "output_tokens_per_s": args.tps,
+                        "price_in_out": [pin, pout],
+                        "note": "Output tokens per call by effort are unknown until measured; run sweep."},
+        "draft_input_tokens_per_round": round(draft_in),
+        "decide_input_tokens_per_call": round(decide_sys + decide_user),
+        "rows": rows,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -60,18 +141,30 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("policy", nargs="?", type=Path)
     c.add_argument("--example", default="rbac", choices=sorted(SPECS))
 
-    for name in ("draft", "decide"):
-        p = sub.add_parser(name)
-        p.add_argument("--example", default="rbac", choices=sorted(SPECS))
-        p.add_argument("--model", required=True, help="e.g. us.amazon.ergo-1.0 or amazon/ergo-1.0")
-        p.add_argument("--provider", choices=["bedrock", "openai"], default="bedrock")
-        p.add_argument("--region", default="us-east-1")
-        p.add_argument("--base-url", default="https://openrouter.ai/api/v1")
-        p.add_argument("--max-tokens", type=int, default=16000)
-        p.add_argument("--effort", choices=["low", "medium", "high", "max"])
-        p.add_argument("--price", help="USD per million tokens as IN,OUT, e.g. 1,3")
-        if name == "draft":
-            p.add_argument("--repairs", type=int, default=1)
+    d = sub.add_parser("draft", help="a model writes Cedar; the oracle checks it")
+    _model_args(d)
+    d.add_argument("--effort", help=f"one level or a ladder per repair round, from {', '.join(EFFORTS)}")
+    d.add_argument("--repairs", type=int, default=1)
+
+    k = sub.add_parser("decide", help="a model decides every case alone (baseline)")
+    _model_args(k)
+    k.add_argument("--effort", choices=EFFORTS)
+
+    w = sub.add_parser("sweep", help="run draft or decide once per effort level and tabulate")
+    _model_args(w)
+    w.add_argument("--experiment", choices=["draft", "decide"], default="draft")
+    w.add_argument("--efforts", default=",".join(EFFORTS))
+    w.add_argument("--repairs", type=int, default=1)
+
+    e = sub.add_parser("estimate", help="projected tokens, cost and time; no calls made")
+    e.add_argument("--example", default="rbac", choices=sorted(SPECS))
+    e.add_argument("--model", default="global.amazon.ergo-1.0")
+    e.add_argument("--price", help="USD per million tokens as IN,OUT")
+    e.add_argument("--out-per-call", default="500,2000,7000,15000,30000",
+                   help="output tokens per call to project (reasoning included)")
+    e.add_argument("--ttft", type=float, default=18.6, help="seconds to first token (Artificial Analysis, Dec 2026)")
+    e.add_argument("--tps", type=float, default=164.0, help="output tokens per second (Artificial Analysis)")
+    e.add_argument("--concurrency", type=int, default=8)
 
     r = sub.add_parser("redteam", help="differential test of a Cedar evaluator against real Cedar")
     r.add_argument("--evaluator", choices=["naive", "guarded"], default="naive")
@@ -91,16 +184,37 @@ def main(argv: list[str] | None = None) -> int:
         for row in out["rows"]:
             print(f"{row['result']:11} cedar={row['cedar']!s:5} evaluator={row['evaluator']!s:5}  {row['case']}")
         ok = out["fail_open"] == 0
+    elif args.cmd == "estimate":
+        out = _estimate(args)
+        print(_markdown(out["rows"]))
+        ok = True
     else:
         from . import runs
 
         spec = SPECS[args.example]()
-        client = _client(args)
-        out = runs.draft(spec, client, args.repairs) if args.cmd == "draft" else runs.decide(spec, client)
-        ok = out.get("passed", True)
+        if args.cmd == "draft":
+            out = runs.draft(spec, _client(args), args.repairs, _efforts(args.effort), args.cache)
+            ok = out["passed"]
+        elif args.cmd == "decide":
+            out = runs.decide(spec, _client(args), args.effort, args.concurrency, args.cache, args.max_cost)
+            ok = True
+        else:
+            table = []
+            for effort in _efforts(args.efforts):
+                client = _client(args)  # fresh meter per effort
+                if args.experiment == "draft":
+                    res = runs.draft(spec, client, args.repairs, [effort], args.cache)
+                else:
+                    res = runs.decide(spec, client, effort, args.concurrency, args.cache, args.max_cost)
+                table.append(_sweep_row(effort, res))
+                print(f"done: effort={effort} cost={res['usage']['cost_usd']}", file=sys.stderr)
+            out = {"experiment": "sweep", "of": args.experiment, "model": args.model, "rows": table}
+            print(_markdown(table))
+            ok = True
 
     path = _save(out, args, args.cmd)
-    print(json.dumps(_brief(out), indent=1, default=str))
+    if args.cmd not in ("estimate", "sweep"):
+        print(json.dumps(_brief(out), indent=1, default=str))
     print(f"\nFull result: {path}", file=sys.stderr)
     return 0 if ok else 1
 

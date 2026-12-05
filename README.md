@@ -17,12 +17,12 @@ But a model that is 99% right about authorization is a security bug, not a tool.
 
 Your existing authorization code becomes the oracle. Every policy a model drafts is
 validated against your Cedar schema and replayed against the old code on every
-principal × resource × action case. Mismatches go back to the model once. Nothing ships
-unless it matches exactly, with zero false permits.
+principal × resource × action case. Mismatches go back to the model with full context.
+Nothing ships unless it matches exactly, with zero false permits.
 
 ```mermaid
 flowchart LR
-    A[Your auth code<br/>engine.py] -->|source| M[LLM drafts Cedar]
+    A[Your auth code] -->|source| M[LLM drafts Cedar]
     M --> V{Schema valid?}
     V -- no --> M
     V -- yes --> O[Replay every case:<br/>Cedar vs your code]
@@ -33,60 +33,93 @@ flowchart LR
 ## 60-second start (no model, no cloud account)
 
 ```bash
-git clone https://github.com/pkanna000/cedar-policy-oracle && cd cedar-policy-oracle
-pip install -e ".[dev]"
+pip install "cedar-policy-oracle @ git+https://github.com/pkanna000/cedar-policy-oracle"
 
-cedar-oracle check          # reference Cedar port vs the Python engine: 192/192
+cedar-oracle check          # reference Cedar port vs the Python engine: 192/192 in ~10 ms
 cedar-oracle redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 5 fail-open
 cedar-oracle redteam --evaluator guarded   # the fix: 0 fail-open
-pytest -q                   # 13 offline tests, including drafting-mistake mutants
+cedar-oracle estimate       # what a model run will cost and how long it will take
 ```
+
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (27 offline tests).
 
 ## Run it with a model
 
 Any Bedrock model, or any OpenAI-compatible endpoint (OpenRouter, LiteLLM, vLLM, SGLang).
 
 ```bash
-pip install -e ".[bedrock]"
+pip install "cedar-policy-oracle[bedrock] @ git+https://github.com/pkanna000/cedar-policy-oracle"
 
-# Stage 1, governed: the model writes Cedar, the oracle checks it (one repair round)
-cedar-oracle draft  --model us.amazon.ergo-1.0 --effort medium
-cedar-oracle draft  --model anthropic.claude-3-5-sonnet-20241022-v2:0
+# Stage 1, governed: the model writes Cedar, the oracle checks it.
+# The effort ladder pays for max reasoning only if the medium-effort draft fails.
+cedar-oracle draft --model us.amazon.ergo-1.0 --effort medium,max --repairs 2
+cedar-oracle draft --model anthropic.claude-3-5-sonnet-20241022-v2:0
 
-# Stage 0, naive: the model decides every request itself, no Cedar
-cedar-oracle decide --model us.amazon.ergo-1.0 --effort low
+# Stage 0, naive: the model decides every request itself, no Cedar. 8 calls in parallel,
+# shared policy prefix cached, hard stop at $5.
+cedar-oracle decide --model us.amazon.ergo-1.0 --effort low --concurrency 8 --cache --max-cost 5
 
-# Same thing through OpenRouter
+# Is max effort worth it? One run per level, tabulated.
+cedar-oracle sweep --model us.amazon.ergo-1.0 --experiment draft --efforts low,medium,high,xhigh,max
+
+# Same thing through OpenRouter (the key is only ever sent to openrouter.ai)
 export OPENROUTER_API_KEY=...
-cedar-oracle draft --provider openai --model amazon/ergo-1.0
+cedar-oracle draft --provider openai --model amazon/ergo-1.0 --effort medium
 ```
 
-Each run writes JSON to `results/` with accuracy, **false permits**, false denies, repair
-rounds, tokens, latency and `cost_usd`.
+Each run writes JSON to `results/`: accuracy, **false permits**, false denies, repair rounds,
+input, cached, output and reasoning tokens, p50/p95 latency, truncations and `cost_usd`.
 
 ## Results
 
-First comparison: Amazon Ergo-1.0 (open-weight, released 1 Dec 2026) against a
+First comparison: Amazon Ergo-1.0 (open weights, released 1 Dec 2026) against a
 non-reasoning baseline, on the 192-case RBAC example.
 
-| Model | Experiment | Exact match | False permits | Repair rounds | Cost per run |
-|---|---|---|---|---|---|
-| Ergo-1.0 (`us.amazon.ergo-1.0`, effort medium) | draft | _pending_ | _pending_ | _pending_ | _pending_ |
-| Claude 3.5 Sonnet v2 | draft | _pending_ | _pending_ | _pending_ | _pending_ |
-| Ergo-1.0, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ |
-| Claude 3.5 Sonnet v2 | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ |
-| Hand-written reference | check | 192/192 | 0 | n/a | $0 |
+| Model | Experiment | Exact match | False permits | Rounds | Output tokens per call | Cost per run |
+|---|---|---|---|---|---|---|
+| Ergo-1.0, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Ergo-1.0, effort max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Claude 3.5 Sonnet v2 | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Ergo-1.0, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
+| Ergo-1.0, effort max | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
+| Claude 3.5 Sonnet v2 | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
+| Hand-written reference | check | 192/192 | 0 | n/a | n/a | $0 |
 
-Raw outputs are in [`results/published/`](results/). Run them yourself and open a PR with
+Raw outputs go in [`results/published/`](results/). Run them yourself and open a PR with
 your model's row.
+
+## Reasoning effort: is max worth it?
+
+Ergo always reasons and accepts five levels: `low`, `medium`, `high`, `xhigh`, `max`.
+Higher effort buys more reasoning tokens, which costs money and, more importantly, time:
+
+- **Money stays small here.** A full 192-call `decide` run is about $0.50 at 500 output
+  tokens per call and about $9 at 15,000 (`cedar-oracle estimate`). A `draft` round is cents.
+- **Time grows fast.** At the independently measured ~164 output tokens/s and ~18.6 s to
+  first token, a 15,000-token answer takes ~110 s. Anything over 60 s would hit boto3's
+  default read timeout, and boto3 would then retry the same request. This tool sets a
+  900 s read timeout and adaptive retries so long answers finish once.
+- **Quota is reserved, not used.** Bedrock reserves each request's full `maxTokens`
+  against your tokens-per-minute quota while it runs. The budget therefore scales with
+  effort (8K for `low` up to 64K for `max`) instead of always asking for 128K.
+- **Use max where it can change the outcome.** For drafting, run `--effort medium,max`:
+  the first draft is cheap, and max effort is spent only on a repair round. For the
+  model-alone baseline, one run at `max` is the fair steelman: if the model still makes
+  false permits at max effort, the case for Cedar deciding is made.
+
+Public single-run data points so far (one third-party review, small coding tasks): `low`
+used ~30% fewer output tokens than the default; `high` used ~1.9x the default and fixed
+one failing check. No public numbers for `xhigh` or `max` yet: `cedar-oracle sweep`
+measures them on your own task.
 
 ## What it already found, before any model was called
 
-1. **A latent bug in the "before" code.** `examples/rbac/engine.py` grants analysts
-   `execute` on agents matching `*-read-only`, but its wildcard check only handles a
-   trailing `*`, so no real agent ever matches. The reference Cedar port is
-   bug-compatible; a model that "fixes" it scores 191/192 with one false permit, and the
-   oracle says so. Translating code to policy surfaces bugs you did not know you had.
+1. **A latent bug in the "before" code.** The example engine
+   ([`engine.py`](src/cedar_oracle/examples/rbac/engine.py)) grants analysts `execute` on
+   agents matching `*-read-only`, but its wildcard check only handles a trailing `*`, so
+   no real agent ever matches. The reference Cedar port is bug-compatible; a model that
+   "fixes" it scores 191/192 with one false permit, and the oracle says so. Translating
+   code to policy surfaces bugs you did not know you had.
 2. **Lightweight Cedar fallbacks can fail open.** The red-team suite compares any
    evaluator with real Cedar. A regex matcher of the kind some frameworks ship when the
    real engine is not installed allowed **5 of 10** requests that Cedar denies: it ignored
@@ -99,7 +132,7 @@ your model's row.
 
 ## Use it on your own authorization code
 
-Implement a `Spec` (see [`src/cedar_oracle/examples.py`](src/cedar_oracle/examples.py)):
+Implement a `Spec` (see [`specs.py`](src/cedar_oracle/specs.py)):
 
 ```python
 class MySpec:
@@ -119,12 +152,18 @@ from cedar_oracle.redteam import run
 print(run(lambda policies, case: my_engine(policies).is_allowed(case.request())))
 ```
 
-## Cost notes
+## Performance
 
-Drafting a policy set is cheap: a few cents per run on current models. Model-alone
-decisions are the expensive experiment, one call per case. Always-reasoning models such
-as Ergo spend output tokens on reasoning, so the client raises `max_tokens` to at least
-8,192 for them and treats an empty answer as an error, never as a decision.
+| Step | Time |
+|---|---|
+| `check`: schema validation + 192 Cedar decisions + oracle | ~10 ms |
+| 192 Cedar decisions, batched (one parse) | ~8 ms, 5x faster than one call per case |
+| 192 oracle decisions (the Python engine) | ~0.3 ms |
+| A model call | seconds to minutes: see above |
+
+Measured on a small Linux VM with cedarpy 4.12.2. The model is the only slow part,
+so `decide` runs calls in parallel (`--concurrency`, default 8) and keeps the policy text
+as an identical prefix on every call so providers can serve it from cache (`--cache`).
 
 ## Limitations
 
@@ -133,8 +172,9 @@ as Ergo spend output tokens on reasoning, so the client raises `max_tokens` to a
 - It proves the new policy matches the old behaviour, bugs included. Fixing behaviour is a
   separate, reviewed change.
 - Prices in `models.py` are list prices at time of writing; pass `--price IN,OUT`.
-- Reasoning-effort field names for new models can change; the Bedrock client keeps that in
-  one place.
+  Reasoning tokens are assumed to bill at the output rate.
+- When a provider does not report reasoning tokens, they are estimated as output tokens
+  minus answer length / 4, and the result says so.
 
 ## Roadmap
 

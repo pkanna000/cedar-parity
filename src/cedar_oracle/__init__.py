@@ -3,4 +3,4 @@
 from .core import Case, Spec, cedar_decides, check, score, validate
 
 __all__ = ["Case", "Spec", "cedar_decides", "check", "score", "validate"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

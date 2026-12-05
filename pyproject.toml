@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cedar-policy-oracle"
-version = "0.1.0"
+version = "0.2.0"
 description = "Let an LLM write your Cedar policies. Prove them against the code they replace before they ship."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,6 +22,9 @@ cedar-oracle = "cedar_oracle.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+cedar_oracle = ["examples/*/*.py", "examples/*/policies/*"]
 
 [tool.ruff]
 line-length = 120

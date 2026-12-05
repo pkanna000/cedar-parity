@@ -14,10 +14,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,bedrock]"
       - run: ruff check .
       - run: pytest -q
       - name: Reference policy matches the engine on every case
         run: cedar-oracle check
       - name: Guarded evaluator never fails open
         run: cedar-oracle redteam --evaluator guarded
+  package:
+    # Users install with pip, not from a checkout: the examples must ship inside the wheel.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build && python -m build --wheel
+      - run: python -m venv /tmp/clean && /tmp/clean/bin/pip install dist/*.whl
+      - name: Run from outside the repository
+        working-directory: /tmp
+        run: /tmp/clean/bin/cedar-oracle --results /tmp/out check && /tmp/clean/bin/cedar-oracle --results /tmp/out estimate

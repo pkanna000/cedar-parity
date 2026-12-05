@@ -3,8 +3,8 @@
 import pytest
 
 from cedar_oracle import check
-from cedar_oracle.examples import RBACSpec
 from cedar_oracle.redteam import guarded_matcher, naive_matcher, run
+from cedar_oracle.specs import RBACSpec
 
 SPEC = RBACSpec()
 REFERENCE = SPEC.reference.read_text()
@@ -75,3 +75,11 @@ def test_naive_matcher_fails_open():
 def test_guarded_matcher_never_fails_open():
     report = run(guarded_matcher)
     assert report["fail_open"] == 0
+
+
+def test_batch_evaluation_matches_per_case():
+    from cedar_oracle.core import cedar_decide_all, cedar_decides
+
+    cases = SPEC.cases()
+    for policy in [REFERENCE] + [REFERENCE.replace(o, n) for (o, n), _ in MUTANTS.values()]:
+        assert cedar_decide_all(policy, cases) == [cedar_decides(policy, c) for c in cases]

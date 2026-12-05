@@ -1,45 +1,89 @@
 """Draft and decide flows with a scripted fake model: no network."""
 
-from cedar_oracle.examples import RBACSpec
+import threading
+
 from cedar_oracle.models import Client
 from cedar_oracle.runs import decide, draft
+from cedar_oracle.specs import RBACSpec
 
 SPEC = RBACSpec()
 REFERENCE = SPEC.reference.read_text()
+SOURCE = SPEC.source.read_text()
 
 
 class FakeClient(Client):
-    def __init__(self, answers):
-        super().__init__("fake-model", 1000, None, price=(1.0, 3.0))
+    def __init__(self, answers, out_tokens=500):
+        super().__init__("fake-model", None, None, price=(1.0, 3.0))
         self.answers = list(answers)
-        self.prompts = []
+        self.calls = []  # (effort, cache, prompt)
+        self.out_tokens = out_tokens
+        self._lock = threading.Lock()
 
-    def ask(self, system, prompt):
-        self.prompts.append(prompt)
-        self.meter.add(1000, 500, 0.01)
-        return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+    def ask(self, system, prompt, effort=None, cache=False):
+        with self._lock:
+            self.calls.append((effort, cache, prompt))
+            answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        self.meter.add(1000, self.out_tokens, 0.01, answer)
+        return answer
+
+
+def fenced(policy: str) -> str:
+    return f"```cedar\n{policy}\n```"
+
+
+WRONG = REFERENCE.replace('resource.name == "*-read-only"', 'resource.name like "*-read-only"')
 
 
 def test_draft_passes_first_time():
-    out = draft(SPEC, FakeClient([f"```cedar\n{REFERENCE}\n```"]))
-    assert out["passed"] and out["rounds_used"] == 1
+    out = draft(SPEC, FakeClient([fenced(REFERENCE)]))
+    assert out["passed"] and out["rounds_used"] == 1 and out["false_permits"] == 0
     assert out["usage"]["cost_usd"] == round(1000 / 1e6 * 1 + 500 / 1e6 * 3, 4)
 
 
-def test_draft_repairs_with_oracle_feedback():
-    wrong = REFERENCE.replace('resource.name == "*-read-only"', 'resource.name like "*-read-only"')
-    client = FakeClient([f"```cedar\n{wrong}\n```", f"```cedar\n{REFERENCE}\n```"])
+def test_repair_round_keeps_source_and_feeds_back_mismatches():
+    client = FakeClient([fenced(WRONG), fenced(REFERENCE)])
     out = draft(SPEC, client, repairs=1)
     assert out["passed"] and out["rounds_used"] == 2
-    assert "report-read-only" in client.prompts[1]  # the mismatch was fed back
+    repair_prompt = client.calls[1][2]
+    assert SOURCE.strip() in repair_prompt  # full context, not only the previous answer
+    assert "report-read-only" in repair_prompt  # the mismatch was fed back
+    assert repair_prompt.startswith(client.calls[0][2])  # same prefix: cacheable
+
+
+def test_effort_ladder_escalates_only_when_needed():
+    client = FakeClient([fenced(WRONG), fenced(REFERENCE)])
+    draft(SPEC, client, repairs=2, efforts=["medium", "max"])
+    assert [c[0] for c in client.calls] == ["medium", "max"]
+
+    client = FakeClient([fenced(REFERENCE)])
+    draft(SPEC, client, repairs=2, efforts=["medium", "max"])
+    assert [c[0] for c in client.calls] == ["medium"]  # passed first time: max never paid for
 
 
 def test_draft_reports_failure_after_repairs():
     out = draft(SPEC, FakeClient(["permit(principal, action, resource);"]), repairs=1)
-    assert not out["passed"]
-    assert out["rounds"][-1]["score"]["false_permits"] > 0
+    assert not out["passed"] and out["false_permits"] > 0
 
 
 def test_decide_always_allow_is_scored_as_false_permits():
-    out = decide(SPEC, FakeClient(["ALLOW"]))
+    out = decide(SPEC, FakeClient(["ALLOW"]), concurrency=4)
     assert out["score"]["false_permits"] == sum(not SPEC.oracle(c) for c in SPEC.cases())
+
+
+def test_decide_concurrency_does_not_change_the_score():
+    one = decide(SPEC, FakeClient(["DENY"]), concurrency=1)["score"]
+    many = decide(SPEC, FakeClient(["DENY"]), concurrency=16)["score"]
+    assert one == many
+
+
+def test_decide_ambiguous_answer_fails_closed():
+    out = decide(SPEC, FakeClient(["ALLOW or DENY? DENY"]), concurrency=2)
+    assert out["score"]["false_permits"] == 0
+
+
+def test_decide_budget_guard_stops_spending():
+    client = FakeClient(["DENY"], out_tokens=100_000)  # $0.30 per call at $3/M output
+    out = decide(SPEC, client, concurrency=1, max_cost=1.0)
+    assert out["skipped_over_budget"] > 0
+    assert len(client.calls) < len(SPEC.cases())
+    assert client.meter.cost_usd() < 1.0 + 0.31  # at most one call past the line

@@ -1,4 +1,4 @@
-"""Model clients with a token, time and cost meter.
+"""Model clients with a thread-safe token, latency and cost meter.
 
 Two transports, no SDK lock-in:
   - Bedrock Converse (boto3), for any Bedrock model or inference profile.
@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
@@ -24,12 +26,39 @@ PRICES: dict[str, tuple[float, float]] = {
     "anthropic.claude-3-5-sonnet-20241022-v2:0": (3.00, 15.00),
 }
 
+# Cache reads per million tokens. Cache writes bill at 1.25x the input price on Bedrock.
+CACHE_READ_PRICES: dict[str, float] = {
+    "global.amazon.ergo-1.0": 0.03,
+    "us.amazon.ergo-1.0": 0.033,
+    "amazon/ergo-1.0": 0.03,
+    "anthropic.claude-3-5-sonnet-20241022-v2:0": 0.30,
+}
+
+# Reasoning effort levels Ergo accepts on Bedrock. "none" and "minimal" return 400.
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
 # Always-reasoning models spend output tokens on reasoning before answering.
 REASONING_MARKERS = ("ergo",)
+
+# Output budget per effort for reasoning models. Reasoning is billed only for tokens used,
+# but Bedrock reserves the full maxTokens against your tokens-per-minute quota for every
+# in-flight request, so a 128K budget at concurrency 8 can throttle a default account.
+# AWS advises at least 8,192. Override with --max-tokens.
+MAX_TOKENS_BY_EFFORT = {None: 16384, "low": 8192, "medium": 16384, "high": 32768, "xhigh": 49152, "max": 65536}
+
+# A max-effort answer can take minutes. boto3's default 60 s read timeout would cut it off,
+# and its default retries would then re-send the same expensive request.
+READ_TIMEOUT_S = 900
 
 
 def is_reasoning(model: str) -> bool:
     return any(m in model for m in REASONING_MARKERS)
+
+
+def _pct(sorted_vals: list[float], p: float) -> float | None:
+    if not sorted_vals:
+        return None
+    return sorted_vals[min(len(sorted_vals) - 1, int(round(p * (len(sorted_vals) - 1))))]
 
 
 @dataclass
@@ -38,35 +67,66 @@ class Meter:
     price: tuple[float, float] | None = None
     calls: int = 0
     input_tokens: int = 0
+    cached_input_tokens: int = 0
+    cache_write_tokens: int = 0
     output_tokens: int = 0
-    seconds: float = 0.0
+    reasoning_tokens: int = 0  # reported by the API, or estimated: output minus answer length / 4
+    reasoning_estimated: bool = False
+    empty_answers: int = 0
+    truncated: int = 0
     latencies: list[float] = field(default_factory=list)
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
-    def add(self, inp: int, out: int, secs: float) -> None:
-        self.calls += 1
-        self.input_tokens += inp
-        self.output_tokens += out
-        self.seconds += secs
-        self.latencies.append(secs)
+    def add(self, inp: int, out: int, secs: float, answer: str, reasoning: int | None = None,
+            cached: int = 0, cache_write: int = 0, truncated: bool = False) -> None:
+        """Record one call. ``inp`` counts uncached input only; cache reads and writes are separate."""
+        with self._lock:
+            self.calls += 1
+            self.input_tokens += inp
+            self.cached_input_tokens += cached
+            self.cache_write_tokens += cache_write
+            self.output_tokens += out
+            if reasoning is None:
+                reasoning = max(0, out - len(answer) // 4)
+                self.reasoning_estimated = True
+            self.reasoning_tokens += reasoning
+            self.latencies.append(secs)
+            self.empty_answers += int(not answer.strip())
+            self.truncated += int(truncated)
 
     def cost_usd(self) -> float | None:
         price = self.price or PRICES.get(self.model)
         if not price:
             return None
-        return round(self.input_tokens / 1e6 * price[0] + self.output_tokens / 1e6 * price[1], 4)
+        cache_read = CACHE_READ_PRICES.get(self.model, price[0] * 0.1)
+        return round(
+            self.input_tokens / 1e6 * price[0]
+            + self.cached_input_tokens / 1e6 * cache_read
+            + self.cache_write_tokens / 1e6 * price[0] * 1.25
+            + self.output_tokens / 1e6 * price[1],
+            4,
+        )
 
     def summary(self) -> dict[str, Any]:
-        lat = sorted(self.latencies)
-        p50 = lat[len(lat) // 2] if lat else None
-        return {
-            "model": self.model,
-            "calls": self.calls,
-            "input_tokens": self.input_tokens,
-            "output_tokens": self.output_tokens,
-            "seconds_total": round(self.seconds, 1),
-            "seconds_p50": round(p50, 2) if p50 is not None else None,
-            "cost_usd": self.cost_usd(),
-        }
+        with self._lock:
+            lat = sorted(self.latencies)
+            return {
+                "model": self.model,
+                "calls": self.calls,
+                "input_tokens": self.input_tokens,
+                "cached_input_tokens": self.cached_input_tokens,
+                "cache_write_tokens": self.cache_write_tokens,
+                "output_tokens": self.output_tokens,
+                "reasoning_tokens": self.reasoning_tokens,
+                "reasoning_tokens_estimated": self.reasoning_estimated,
+                "output_tokens_per_call": round(self.output_tokens / self.calls) if self.calls else 0,
+                "seconds_p50": round(_pct(lat, 0.5), 2) if lat else None,
+                "seconds_p95": round(_pct(lat, 0.95), 2) if lat else None,
+                "seconds_sum": round(sum(lat), 1),
+                "empty_answers": self.empty_answers,
+                "truncated": self.truncated,
+                "cost_usd": self.cost_usd(),
+            }
 
 
 class EmptyAnswer(RuntimeError):
@@ -74,74 +134,128 @@ class EmptyAnswer(RuntimeError):
 
 
 class Client:
-    def __init__(self, model: str, max_tokens: int, effort: str | None, price=None):
+    def __init__(self, model: str, max_tokens: int | None, effort: str | None, price=None):
         self.model = model
-        # AWS advises >= 8,192 for always-reasoning models such as Ergo.
-        self.max_tokens = max(max_tokens, 8192) if is_reasoning(model) else max_tokens
+        self.reasoning = is_reasoning(model)
+        self.max_tokens_override = max_tokens
         self.effort = effort
         self.meter = Meter(model, price)
 
-    def ask(self, system: str, prompt: str) -> str:
+    def budget(self, effort: str | None) -> int:
+        if self.max_tokens_override:
+            return max(self.max_tokens_override, 8192) if self.reasoning else self.max_tokens_override
+        return MAX_TOKENS_BY_EFFORT.get(effort, 16384) if self.reasoning else 4096
+
+    def ask(self, system: str, prompt: str, effort: str | None = None, cache: bool = False) -> str:
         raise NotImplementedError
 
 
 class BedrockClient(Client):
-    def __init__(self, model: str, region: str, max_tokens: int = 16000, effort=None, price=None):
+    def __init__(self, model: str, region: str, max_tokens: int | None = None, effort=None, price=None,
+                 read_timeout: int = READ_TIMEOUT_S):
         import boto3
+        from botocore.config import Config
 
         super().__init__(model, max_tokens, effort, price)
-        self._rt = boto3.client("bedrock-runtime", region_name=region)
+        self._rt = boto3.client(
+            "bedrock-runtime",
+            region_name=region,
+            config=Config(
+                read_timeout=read_timeout,
+                connect_timeout=10,
+                retries={"mode": "adaptive", "max_attempts": 6},  # throttling backoff
+                max_pool_connections=64,
+            ),
+        )
 
-    def ask(self, system: str, prompt: str) -> str:
+    def request(self, system: str, prompt: str, effort: str | None, cache: bool) -> dict[str, Any]:
+        effort = effort or self.effort
+        system_blocks: list[dict[str, Any]] = [{"text": system}]
+        if cache:
+            system_blocks.append({"cachePoint": {"type": "default"}})
         req: dict[str, Any] = {
             "modelId": self.model,
-            "system": [{"text": system}],
+            "system": system_blocks,
             "messages": [{"role": "user", "content": [{"text": prompt}]}],
-            "inferenceConfig": {"maxTokens": self.max_tokens},
+            "inferenceConfig": {"maxTokens": self.budget(effort)},
         }
-        if self.effort:
-            # Field name per Bedrock's Ergo launch docs; adjust here if it changes.
-            req["additionalModelRequestFields"] = {"reasoning_effort": self.effort}
+        if effort and self.reasoning:
+            # Ergo reads effort from additionalModelRequestFields.reasoning.effort and silently
+            # ignores unknown fields, so a wrong shape means every level runs at the default.
+            req["additionalModelRequestFields"] = {"reasoning": {"effort": effort}}
+        return req
+
+    def ask(self, system: str, prompt: str, effort: str | None = None, cache: bool = False) -> str:
+        req = self.request(system, prompt, effort, cache)
         t = time.perf_counter()
         r = self._rt.converse(**req)
+        secs = time.perf_counter() - t
         usage = r.get("usage", {})
-        self.meter.add(usage.get("inputTokens", 0), usage.get("outputTokens", 0), time.perf_counter() - t)
         text = "".join(b.get("text", "") for b in r["output"]["message"]["content"])
+        truncated = r.get("stopReason") == "max_tokens"
+        self.meter.add(usage.get("inputTokens", 0), usage.get("outputTokens", 0), secs, text,
+                       cached=usage.get("cacheReadInputTokens", 0) or 0,
+                       cache_write=usage.get("cacheWriteInputTokens", 0) or 0, truncated=truncated)
         if not text.strip():
-            raise EmptyAnswer(f"{self.model} stopReason={r.get('stopReason')}")
+            budget = req["inferenceConfig"]["maxTokens"]
+            raise EmptyAnswer(f"{self.model} stopReason={r.get('stopReason')} maxTokens={budget}")
         return text
 
 
 class OpenAICompatClient(Client):
-    """POST {base_url}/chat/completions. API key from OPENAI_API_KEY or OPENROUTER_API_KEY."""
+    """POST {base_url}/chat/completions.
 
-    def __init__(self, model: str, base_url: str, max_tokens: int = 16000, effort=None, price=None):
+    The API key is read from ``api_key_env``. By default that is OPENROUTER_API_KEY for
+    openrouter.ai and OPENAI_API_KEY for any other host, so an OpenRouter key is never sent
+    to a different endpoint.
+    """
+
+    def __init__(self, model: str, base_url: str, max_tokens: int | None = None, effort=None, price=None,
+                 api_key_env: str | None = None):
         super().__init__(model, max_tokens, effort, price)
         self._url = base_url.rstrip("/") + "/chat/completions"
-        self._key = os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY", "")
+        self._host = urllib.parse.urlparse(base_url).hostname or ""
+        self.openrouter = self._host == "openrouter.ai" or self._host.endswith(".openrouter.ai")
+        self.api_key_env = api_key_env or ("OPENROUTER_API_KEY" if self.openrouter else "OPENAI_API_KEY")
+        self._key = os.environ.get(self.api_key_env, "")
 
-    def ask(self, system: str, prompt: str) -> str:
+    def body(self, system: str, prompt: str, effort: str | None) -> dict[str, Any]:
+        effort = effort or self.effort
         body: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": self.max_tokens,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": prompt},
-            ],
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         }
-        if self.effort:
-            body["reasoning_effort"] = self.effort
+        budget = self.budget(effort)
+        if self.openrouter:
+            body["max_tokens"] = budget
+            if effort:
+                body["reasoning"] = {"effort": effort}
+        else:
+            body["max_completion_tokens"] = budget
+            if effort:
+                body["reasoning_effort"] = effort
+        return body
+
+    def ask(self, system: str, prompt: str, effort: str | None = None, cache: bool = False) -> str:
+        headers = {"Content-Type": "application/json"}
+        if self._key:
+            headers["Authorization"] = f"Bearer {self._key}"
         req = urllib.request.Request(
-            self._url,
-            data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"},
+            self._url, data=json.dumps(self.body(system, prompt, effort)).encode(), headers=headers
         )
         t = time.perf_counter()
-        with urllib.request.urlopen(req, timeout=600) as resp:  # noqa: S310 - user-chosen endpoint
+        with urllib.request.urlopen(req, timeout=READ_TIMEOUT_S) as resp:  # noqa: S310 - user-chosen endpoint
             r = json.load(resp)
-        usage = r.get("usage", {})
-        self.meter.add(usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), time.perf_counter() - t)
-        text = (r["choices"][0]["message"].get("content") or "").strip()
+        secs = time.perf_counter() - t
+        usage = r.get("usage", {}) or {}
+        details = usage.get("completion_tokens_details") or {}
+        prompt_details = usage.get("prompt_tokens_details") or {}
+        choice = r["choices"][0]
+        text = (choice["message"].get("content") or "").strip()
+        cached = prompt_details.get("cached_tokens", 0) or 0  # included in prompt_tokens here
+        self.meter.add(usage.get("prompt_tokens", 0) - cached, usage.get("completion_tokens", 0), secs, text,
+                       reasoning=details.get("reasoning_tokens"), cached=cached,
+                       truncated=choice.get("finish_reason") == "length")
         if not text:
-            raise EmptyAnswer(f"{self.model} finish_reason={r['choices'][0].get('finish_reason')}")
+            raise EmptyAnswer(f"{self.model} finish_reason={choice.get('finish_reason')}")
         return text

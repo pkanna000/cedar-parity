@@ -9,8 +9,8 @@ from pathlib import Path
 
 from .core import Case
 
-REPO = Path(__file__).resolve().parents[2]
-EXAMPLES = REPO / "examples"
+# Shipped inside the package so `pip install` (not only editable installs) can run them.
+EXAMPLES = Path(__file__).resolve().parent / "examples"
 
 
 def _load(path: Path, name: str):
@@ -22,7 +22,7 @@ def _load(path: Path, name: str):
 
 
 class RBACSpec:
-    """examples/rbac: 4 roles x 8 resources x 6 actions = 192 cases."""
+    """cedar_oracle/examples/rbac: 4 roles x 8 resources x 6 actions = 192 cases."""
 
     name = "rbac"
 
