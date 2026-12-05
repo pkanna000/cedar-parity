@@ -19,8 +19,8 @@ jobs:
       - run: pytest -q
       - name: Reference policy matches the engine on every case
         run: cedar-oracle check
-      - name: Guarded evaluator never fails open
-        run: cedar-oracle redteam --evaluator guarded
+      - name: Guarded evaluator never fails open (14 traps + 8,000 fuzzed decisions)
+        run: cedar-oracle redteam --evaluator guarded --fuzz 2000
   package:
     # Users install with pip, not from a checkout: the examples must ship inside the wheel.
     runs-on: ubuntu-latest

@@ -36,12 +36,12 @@ flowchart LR
 pip install "cedar-policy-oracle @ git+https://github.com/pkanna000/cedar-policy-oracle"
 
 cedar-oracle check          # reference Cedar port vs the Python engine: 192/192 in ~10 ms
-cedar-oracle redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 5 fail-open
-cedar-oracle redteam --evaluator guarded   # the fix: 0 fail-open
+cedar-oracle redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 9 of 14 fail open
+cedar-oracle redteam --evaluator guarded --fuzz 2000   # the fix: 0 fail open, plus 8,000 random checks
 cedar-oracle estimate       # what a model run will cost and how long it will take
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (27 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (29 offline tests).
 
 ## Run it with a model
 
@@ -122,9 +122,15 @@ measures them on your own task.
    code to policy surfaces bugs you did not know you had.
 2. **Lightweight Cedar fallbacks can fail open.** The red-team suite compares any
    evaluator with real Cedar. A regex matcher of the kind some frameworks ship when the
-   real engine is not installed allowed **5 of 10** requests that Cedar denies: it ignored
-   principal and resource scope, `when`/`unless` conditions and action lists. The guarded
-   version refuses unsupported syntax and fails open **0** times.
+   real engine is not installed allowed **9 of 14** requests that Cedar denies: it ignored
+   principal and resource scope, `when`/`unless` conditions and action lists, read a
+   namespaced action as "any action", and kept allowing after a missing semicolon made
+   the whole policy set invalid. On 8,000 random decisions (`--fuzz 2000`) it failed open
+   **1,133** times. The first fix, a blocklist of unsupported syntax, still failed open on
+   the last four cases. The shipped fix is an allowlist: the guarded matcher evaluates one
+   exact subset of Cedar and refuses everything else. It fails open **0** times on the
+   cases and on 32,000 fuzzed decisions across four seeds, and every answer it does give
+   matches Cedar.
 3. **Equivalence testing has a blind spot.** A drafted policy that drops a role check
    still scores 192/192 when every existing role already holds that permission. It only
    bites when a new role appears. Keep human review in the loop; the oracle narrows what
@@ -145,12 +151,20 @@ class MySpec:
     def oracle(self, case: Case) -> bool: ...      # call your existing code
 ```
 
-Point `redteam.run()` at your own evaluator to check it against real Cedar:
+Point the red team at your own evaluator to check it against real Cedar:
 
 ```python
-from cedar_oracle.redteam import run
-print(run(lambda policies, case: my_engine(policies).is_allowed(case.request())))
+from cedar_oracle.redteam import fuzz, run
+
+evaluator = lambda policies, case: my_engine(policies).is_allowed(case.request())
+print(run(evaluator))                                 # the 14 known traps
+print(fuzz(evaluator, policies=2000, seed=0))         # 8,000 random decisions
 ```
+
+An evaluator that raises counts as a refusal (a deny). The fuzz generator is deliberately
+hostile (scoped statements, conditions, namespaced actions, odd spacing, quoted statement
+text, missing semicolons), so a safe evaluator refuses most of its policies; the numbers
+to watch are `fail_open` and `wrong_answers`, which should both be 0.
 
 ## Performance
 
@@ -159,6 +173,7 @@ print(run(lambda policies, case: my_engine(policies).is_allowed(case.request()))
 | `check`: schema validation + 192 Cedar decisions + oracle | ~10 ms |
 | 192 Cedar decisions, batched (one parse) | ~8 ms, 5x faster than one call per case |
 | 192 oracle decisions (the Python engine) | ~0.3 ms |
+| `redteam --fuzz 2000`: 8,000 random decisions, each checked against Cedar | ~0.6 s |
 | A model call | seconds to minutes: see above |
 
 Measured on a small Linux VM with cedarpy 4.12.2. The model is the only slow part,

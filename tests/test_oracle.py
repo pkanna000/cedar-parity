@@ -3,7 +3,7 @@
 import pytest
 
 from cedar_oracle import check
-from cedar_oracle.redteam import guarded_matcher, naive_matcher, run
+from cedar_oracle.redteam import fuzz, guarded_matcher, naive_matcher, run
 from cedar_oracle.specs import RBACSpec
 
 SPEC = RBACSpec()
@@ -69,12 +69,24 @@ def test_oracle_measures_drafting_mistakes(name):
 
 def test_naive_matcher_fails_open():
     report = run(naive_matcher)
-    assert report["fail_open"] == 5
+    assert (report["cases"], report["fail_open"]) == (14, 9)
 
 
 def test_guarded_matcher_never_fails_open():
     report = run(guarded_matcher)
     assert report["fail_open"] == 0
+
+
+def test_fuzz_catches_the_naive_matcher():
+    report = fuzz(naive_matcher, policies=150, seed=1)
+    assert report["fail_open"] > 0 and report["fail_open_examples"]
+
+
+def test_guarded_matcher_answers_exactly_or_refuses_under_fuzz():
+    report = fuzz(guarded_matcher, policies=300, seed=1)
+    assert report["fail_open"] == 0
+    assert report["wrong_answers"] == 0
+    assert report["refused"] < report["checks"]  # it does answer the plain policies
 
 
 def test_batch_evaluation_matches_per_case():

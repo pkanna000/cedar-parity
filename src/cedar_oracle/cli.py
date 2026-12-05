@@ -5,7 +5,7 @@
   cedar-oracle decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
   cedar-oracle sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
   cedar-oracle estimate --model M                         projected cost and time before you spend
-  cedar-oracle redteam  [--evaluator naive|guarded]      differential test against real Cedar
+  cedar-oracle redteam  [--evaluator naive|guarded] [--fuzz N]   differential test against real Cedar
 """
 
 from __future__ import annotations
@@ -168,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
 
     r = sub.add_parser("redteam", help="differential test of a Cedar evaluator against real Cedar")
     r.add_argument("--evaluator", choices=["naive", "guarded"], default="naive")
+    r.add_argument("--fuzz", type=int, metavar="N", help="also decide random requests against N random policies")
+    r.add_argument("--seed", type=int, default=0, help="random seed for --fuzz")
 
     args = ap.parse_args(argv)
 
@@ -183,7 +185,17 @@ def main(argv: list[str] | None = None) -> int:
         out = {"experiment": "redteam", "evaluator": args.evaluator, **redteam.run(fn)}
         for row in out["rows"]:
             print(f"{row['result']:11} cedar={row['cedar']!s:5} evaluator={row['evaluator']!s:5}  {row['case']}")
+        print(f"{out['fail_open']} of {out['cases']} cases fail open")
         ok = out["fail_open"] == 0
+        if args.fuzz:
+            fz = out["fuzz"] = redteam.fuzz(fn, policies=args.fuzz, seed=args.seed)
+            print(
+                f"fuzz: {fz['checks']} random decisions, {fz['fail_open']} fail open, {fz['fail_closed']} fail closed,"
+                f" {fz['refused']} refused, {fz['wrong_answers']} wrong answers"
+            )
+            for ex in fz["fail_open_examples"][:1]:
+                print(f"  e.g. {ex['request']['action']} allowed by:\n    " + ex["policy"].replace("\n", "\n    "))
+            ok = ok and fz["fail_open"] == 0
     elif args.cmd == "estimate":
         out = _estimate(args)
         print(_markdown(out["rows"]))
