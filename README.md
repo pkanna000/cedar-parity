@@ -41,7 +41,7 @@ cedar-oracle redteam --evaluator guarded --fuzz 2000   # the fix: 0 fail open, p
 cedar-oracle estimate       # what a model run will cost and how long it will take
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (30 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (33 offline tests).
 
 ## Run it with a model
 
@@ -59,6 +59,10 @@ cedar-oracle draft --model global.anthropic.claude-haiku-5-5 --effort medium,max
 # Stage 0, naive: the model decides every request itself, no Cedar. 8 calls in parallel,
 # shared policy prefix cached, hard stop at $5.
 cedar-oracle decide --model us.amazon.ergo-1.0 --effort low --concurrency 8 --cache --max-cost 5
+
+# The steelman: the same at max effort. Fewer calls in flight, because Bedrock reserves
+# quota per call, and a cap that fits a full run (about $9 at 15,000 output tokens a call).
+cedar-oracle decide --model us.amazon.ergo-1.0 --effort max --concurrency 4 --cache --max-cost 20
 
 # Is max effort worth it? One run per level, tabulated.
 cedar-oracle sweep --model us.amazon.ergo-1.0 --experiment draft --efforts low,medium,high,xhigh,max
@@ -107,9 +111,20 @@ costs money and, more importantly, time:
   first token, a 15,000-token answer takes ~110 s. Anything over 60 s would hit boto3's
   default read timeout, and boto3 would then retry the same request. This tool sets a
   900 s read timeout and adaptive retries so long answers finish once.
-- **Quota is reserved, not used.** Bedrock reserves each request's full `maxTokens`
-  against your tokens-per-minute quota while it runs. The budget therefore scales with
-  effort (8K for `low` up to 64K for `max`) instead of always asking for 128K.
+- **Quota is reserved up front.** Bedrock deducts the input plus the full `maxTokens`
+  from your tokens-per-minute quota when each request starts, then settles at what was
+  used. The budget therefore scales with effort (8K for `low` up to 64K for `max`)
+  instead of always asking for 128K; at `max`, four calls in flight hold about 270K
+  tokens of quota. Output also counts at a per-model burndown rate: AWS lists 10x for
+  Claude Opus 5.5 and Sonnet 5, and models it does not list (Ergo, Sonnet 5.5 and
+  Haiku 5.5 among them, as of December 2026) count 1x unless their model card says
+  otherwise.
+- **A partial run is never scored as a full one.** `--max-cost` stops new calls once
+  spend passes it. Cases never asked are left out of the score, the result says
+  `"complete": false`, and calls go out in a fixed shuffled order so a partial run still
+  samples every role. An answer cut off by its token budget is no decision: it counts
+  against accuracy, never as a deny. 114 of the 192 cases are denies, so a model that
+  answered nothing would otherwise score 59%.
 - **Use max where it can change the outcome.** For drafting, run `--effort medium,max`:
   the first draft is cheap, and max effort is spent only on a repair round. For the
   model-alone baseline, one run at `max` is the fair steelman: if the model still makes

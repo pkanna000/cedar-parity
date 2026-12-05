@@ -2,8 +2,8 @@
 
 import threading
 
-from cedar_oracle.models import Client
-from cedar_oracle.runs import decide, draft
+from cedar_oracle.models import Client, EmptyAnswer
+from cedar_oracle.runs import decide, draft, parse_decision
 from cedar_oracle.specs import RBACSpec
 
 SPEC = RBACSpec()
@@ -79,6 +79,28 @@ def test_decide_concurrency_does_not_change_the_score():
 def test_decide_ambiguous_answer_fails_closed():
     out = decide(SPEC, FakeClient(["ALLOW or DENY? DENY"]), concurrency=2)
     assert out["score"]["false_permits"] == 0
+    assert out["score"]["no_decision"] == len(SPEC.cases())  # not credited as a deny
+
+
+def test_parse_decision():
+    assert parse_decision("ALLOW") is True
+    assert parse_decision("deny.") is False
+    assert parse_decision("Allowed") is True
+    assert parse_decision("DENIED") is False
+    assert parse_decision("ALLOW or DENY? DENY") is None
+    assert parse_decision("I cannot tell from the code.") is None
+
+
+def test_decide_empty_answers_count_against_accuracy():
+    class Truncated(FakeClient):
+        def ask(self, system, prompt, effort=None, cache=False):
+            super().ask(system, prompt, effort, cache)
+            raise EmptyAnswer("stopReason=max_tokens")
+
+    out = decide(SPEC, Truncated(["unused"]), concurrency=4)
+    assert out["no_answer"] == len(SPEC.cases())
+    assert out["score"]["accuracy"] == 0.0  # 114 oracle denies earn no credit
+    assert out["score"]["false_permits"] == 0
 
 
 def test_decide_budget_guard_stops_spending():
@@ -87,3 +109,12 @@ def test_decide_budget_guard_stops_spending():
     assert out["skipped_over_budget"] > 0
     assert len(client.calls) < len(SPEC.cases())
     assert client.meter.cost_usd() < 1.0 + 0.31  # at most one call past the line
+
+
+def test_decide_budget_stop_leaves_unasked_cases_out_of_the_score():
+    client = FakeClient(["DENY"], out_tokens=100_000)
+    out = decide(SPEC, client, concurrency=1, max_cost=1.0)
+    assert not out["complete"]
+    assert out["score"]["cases"] == len(client.calls)
+    assert out["score"]["cases"] + out["skipped_over_budget"] == len(SPEC.cases())
+    assert decide(SPEC, FakeClient(["DENY"]), concurrency=4)["complete"]

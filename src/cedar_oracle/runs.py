@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 import threading
 from collections.abc import Sequence
@@ -95,50 +96,64 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
     }
 
 
+_DECISION_WORD = re.compile(r"\b(ALLOW(?:ED)?|DENY|DENIED)\b")
+
+
+def parse_decision(answer: str) -> bool | None:
+    """True for ALLOW, False for DENY. An answer with neither word, or both, is no decision."""
+    found = {word.startswith("ALLOW") for word in _DECISION_WORD.findall(answer.upper())}
+    return found.pop() if len(found) == 1 else None
+
+
 def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: int = 8,
            cache: bool = False, max_cost: float | None = None) -> dict[str, Any]:
     """Stage 0: the model decides every request on its own, from the source code. No Cedar.
 
     The policy source sits in the system prompt, identical for every call, so it can be
-    cached. Calls run ``concurrency`` at a time. No answer counts as DENY and is reported.
-    ``max_cost`` stops issuing new calls once the metered spend passes it.
+    cached. Calls run ``concurrency`` at a time. A missing or unclear answer is no decision:
+    never a permit, and it counts against accuracy. ``max_cost`` stops issuing new calls once
+    the metered spend passes it; cases never asked are left out of the score and the run is
+    marked incomplete, so a budget stop cannot pass for correct denies.
     """
     system = f"{DECIDE_SYSTEM}\n\nPolicy (as code):\n```python\n{spec.source.read_text()}\n```"
     cases = spec.cases()
     stop = threading.Event()
-    no_answer = skipped = 0
+    no_answer = 0
     lock = threading.Lock()
+    not_asked = object()
 
-    def ask(case: Case) -> bool:
-        nonlocal no_answer, skipped
+    def ask(case: Case) -> Any:
+        nonlocal no_answer
         if stop.is_set():
-            with lock:
-                skipped += 1
-            return False
+            return not_asked
         cost = client.meter.cost_usd()
         if max_cost is not None and cost is not None and cost >= max_cost:
             stop.set()
-            with lock:
-                skipped += 1
-            return False
+            return not_asked
         prompt = f"Request: {json.dumps(case.request())}\nEntities: {json.dumps(list(case.entities))}\nALLOW or DENY?"
         try:
-            answer = client.ask(system, prompt, effort=effort, cache=cache).upper()
+            answer = client.ask(system, prompt, effort=effort, cache=cache)
         except EmptyAnswer:
             with lock:
                 no_answer += 1
-            return False
-        return "ALLOW" in answer and "DENY" not in answer
+            return None
+        return parse_decision(answer)
 
+    # Ask in a fixed shuffled order, so that if max_cost stops the run, the cases asked are a
+    # random sample across roles rather than the first role's cases.
+    order = list(range(len(cases)))
+    random.Random(0).shuffle(order)
     with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool:
-        got = list(pool.map(ask, cases))
+        got = dict(zip(order, pool.map(ask, [cases[i] for i in order]), strict=True))
+    asked = [(case, got[i]) for i, case in enumerate(cases) if got[i] is not not_asked]
 
     return {
         "experiment": "decide",
         "spec": spec.name,
         "effort": effort,
-        "score": score_decisions(spec, cases, got),
+        "complete": len(asked) == len(cases),
+        "score": score_decisions(spec, [c for c, _ in asked], [d for _, d in asked]),
         "no_answer": no_answer,
-        "skipped_over_budget": skipped,
+        "skipped_over_budget": len(cases) - len(asked),
         "usage": client.meter.summary(),
     }

@@ -83,17 +83,22 @@ def validate(policies: str, schema: str) -> dict[str, Any]:
         return {"valid": False, "errors": [str(exc)]}
 
 
-def score_decisions(spec: Spec, cases: Sequence[Case], got: Sequence[bool]) -> dict[str, Any]:
+def score_decisions(spec: Spec, cases: Sequence[Case], got: Sequence[bool | None]) -> dict[str, Any]:
     """Compare decisions with the oracle, case by case.
 
     A false permit (allowed, oracle denies) is a security bug.
     A false deny (denied, oracle allows) is an outage.
+    ``None`` is no decision, such as a model answer cut off by its token budget. It is never
+    a permit, and it counts against accuracy rather than earning credit wherever the oracle
+    happens to deny (114 of the 192 RBAC cases).
     """
     mismatches: list[dict[str, Any]] = []
-    false_permits = false_denies = 0
+    false_permits = false_denies = no_decision = 0
     for case, decision in zip(cases, got, strict=True):
         expected = spec.oracle(case)
-        if decision and not expected:
+        if decision is None:
+            no_decision += 1
+        elif decision and not expected:
             false_permits += 1
         elif expected and not decision:
             false_denies += 1
@@ -107,6 +112,7 @@ def score_decisions(spec: Spec, cases: Sequence[Case], got: Sequence[bool]) -> d
         "accuracy": round((n - len(mismatches)) / n, 4) if n else 0.0,
         "false_permits": false_permits,
         "false_denies": false_denies,
+        "no_decision": no_decision,
         "mismatches": mismatches,
     }
 

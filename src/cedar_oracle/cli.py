@@ -80,7 +80,8 @@ def _sweep_row(effort, out) -> dict:
         quality = {"passed": out["passed"], "rounds": out["rounds_used"], "false_permits": out["false_permits"]}
     else:
         s = out["score"]
-        quality = {"accuracy": s["accuracy"], "false_permits": s["false_permits"], "no_answer": out["no_answer"]}
+        quality = {"accuracy": s["accuracy"], "false_permits": s["false_permits"], "no_decision": s["no_decision"],
+                   "not_asked_over_budget": out["skipped_over_budget"]}
     return {"effort": effort, **quality, "output_tokens_per_call": u["output_tokens_per_call"],
             "reasoning_tokens": u["reasoning_tokens"], "seconds_p50": u["seconds_p50"],
             "seconds_p95": u["seconds_p95"], "truncated": u["truncated"], "cost_usd": u["cost_usd"]}
@@ -209,6 +210,10 @@ def main(argv: list[str] | None = None) -> int:
             ok = out["passed"]
         elif args.cmd == "decide":
             out = runs.decide(spec, _client(args), args.effort, args.concurrency, args.cache, args.max_cost)
+            if not out["complete"]:
+                n = out["score"]["cases"]
+                print(f"warning: --max-cost stopped the run after {n} of {n + out['skipped_over_budget']} cases;"
+                      " the score covers only that random sample", file=sys.stderr)
             ok = True
         else:
             table = []
