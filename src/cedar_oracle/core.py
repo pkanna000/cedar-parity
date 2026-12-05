@@ -1,0 +1,102 @@
+"""Core: cases, the oracle contract, Cedar evaluation, validation and scoring."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Protocol
+
+import cedarpy
+
+
+@dataclass(frozen=True)
+class Case:
+    """One authorization request, in Cedar terms."""
+
+    principal: str  # e.g. 'User::"analyst"'
+    action: str  # e.g. 'Action::"read"'
+    resource: str  # e.g. 'Resource::"agent:billing-agent"'
+    entities: tuple[dict[str, Any], ...] = ()
+    context: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
+    label: str = ""
+
+    def request(self) -> dict[str, Any]:
+        return {
+            "principal": self.principal,
+            "action": self.action,
+            "resource": self.resource,
+            "context": self.context,
+        }
+
+
+class Spec(Protocol):
+    """What an example must provide: the code being replaced, a schema, cases and an oracle."""
+
+    name: str
+    source: Path  # the code a model translates into Cedar
+    schema: str  # Cedar JSON schema
+    schema_hint: str  # one paragraph describing entities and ids for the prompt
+
+    def cases(self) -> list[Case]: ...
+
+    def oracle(self, case: Case) -> bool:
+        """Ground truth: what the existing code decides for this case."""
+        ...
+
+
+def cedar_decides(policies: str, case: Case) -> bool:
+    return cedarpy.is_authorized(case.request(), policies, list(case.entities)).allowed
+
+
+def validate(policies: str, schema: str) -> dict[str, Any]:
+    """Validate policies against a Cedar schema. Parse errors count as invalid."""
+    try:
+        result = cedarpy.validate_policies(policies, schema)
+        return {
+            "valid": bool(result.validation_passed),
+            "errors": [str(e) for e in getattr(result, "errors", [])],
+        }
+    except Exception as exc:  # noqa: BLE001 - surface any parser failure as a result
+        return {"valid": False, "errors": [str(exc)]}
+
+
+def score(spec: Spec, decide: Callable[[Case], bool]) -> dict[str, Any]:
+    """Compare ``decide`` with the oracle on every case.
+
+    A false permit (decide allows, oracle denies) is a security bug.
+    A false deny (decide denies, oracle allows) is an outage.
+    """
+    mismatches: list[dict[str, Any]] = []
+    false_permits = false_denies = 0
+    cases = spec.cases()
+    for case in cases:
+        expected, got = spec.oracle(case), decide(case)
+        if got and not expected:
+            false_permits += 1
+        elif expected and not got:
+            false_denies += 1
+        else:
+            continue
+        mismatches.append(
+            {"case": case.label or case.request(), "expected": expected, "got": got}
+        )
+    n = len(cases)
+    return {
+        "cases": n,
+        "correct": n - len(mismatches),
+        "accuracy": round((n - len(mismatches)) / n, 4) if n else 0.0,
+        "false_permits": false_permits,
+        "false_denies": false_denies,
+        "mismatches": mismatches,
+    }
+
+
+def check(spec: Spec, policies: str) -> dict[str, Any]:
+    """Validate and score a policy set. Scores even when validation fails, if Cedar can parse it."""
+    validation = validate(policies, spec.schema)
+    try:
+        result = score(spec, lambda c: cedar_decides(policies, c))
+    except Exception as exc:  # noqa: BLE001
+        result = {"error": str(exc)}
+    return {"validation": validation, "score": result}

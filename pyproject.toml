@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cedar-policy-oracle"
+version = "0.1.0"
+description = "Let an LLM write your Cedar policies. Prove them against the code they replace before they ship."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "pkanna000" }]
+keywords = ["cedar", "authorization", "llm", "ai-agents", "governance", "policy-as-code", "bedrock", "ergo"]
+dependencies = ["cedarpy>=4.12.0"]
+
+[project.optional-dependencies]
+bedrock = ["boto3>=1.34.0"]
+dev = ["pytest>=8.0.0", "ruff>=0.5.0"]
+
+[project.scripts]
+cedar-oracle = "cedar_oracle.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

@@ -1,0 +1,17 @@
+{
+  "": {
+    "entityTypes": {
+      "User": {"shape": {"type": "Record", "attributes": {"role": {"type": "String"}}}},
+      "Resource": {"shape": {"type": "Record", "attributes": {
+        "kind": {"type": "String"}, "name": {"type": "String"}}}}
+    },
+    "actions": {
+      "create":  {"appliesTo": {"principalTypes": ["User"], "resourceTypes": ["Resource"]}},
+      "read":    {"appliesTo": {"principalTypes": ["User"], "resourceTypes": ["Resource"]}},
+      "update":  {"appliesTo": {"principalTypes": ["User"], "resourceTypes": ["Resource"]}},
+      "delete":  {"appliesTo": {"principalTypes": ["User"], "resourceTypes": ["Resource"]}},
+      "execute": {"appliesTo": {"principalTypes": ["User"], "resourceTypes": ["Resource"]}},
+      "admin":   {"appliesTo": {"principalTypes": ["User"], "resourceTypes": ["Resource"]}}
+    }
+  }
+}
