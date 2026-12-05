@@ -41,7 +41,7 @@ cedar-oracle redteam --evaluator guarded --fuzz 2000   # the fix: 0 fail open, p
 cedar-oracle estimate       # what a model run will cost and how long it will take
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (29 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (30 offline tests).
 
 ## Run it with a model
 
@@ -53,7 +53,8 @@ pip install "cedar-policy-oracle[bedrock] @ git+https://github.com/pkanna000/ced
 # Stage 1, governed: the model writes Cedar, the oracle checks it.
 # The effort ladder pays for max reasoning only if the medium-effort draft fails.
 cedar-oracle draft --model us.amazon.ergo-1.0 --effort medium,max --repairs 2
-cedar-oracle draft --model anthropic.claude-3-5-sonnet-20241022-v2:0
+cedar-oracle draft --model global.anthropic.claude-sonnet-5-5 --effort medium,max --repairs 2
+cedar-oracle draft --model global.anthropic.claude-haiku-5-5 --effort medium,max --repairs 2
 
 # Stage 0, naive: the model decides every request itself, no Cedar. 8 calls in parallel,
 # shared policy prefix cached, hard stop at $5.
@@ -72,17 +73,20 @@ input, cached, output and reasoning tokens, p50/p95 latency, truncations and `co
 
 ## Results
 
-First comparison: Amazon Ergo-1.0 (open weights, released 1 Dec 2026) against a
-non-reasoning baseline, on the 192-case RBAC example.
+First comparison: Amazon Ergo-1.0 (open weights, released 1 Dec 2026) against current
+Claude models on Bedrock, on the 192-case RBAC example. All three reason before answering;
+on list prices per million tokens, Ergo ($1 in / $3 out) sits between Claude Haiku 5.5
+($0.10 / $0.50) and Claude Sonnet 5.5 ($2 / $10).
 
 | Model | Experiment | Exact match | False permits | Rounds | Output tokens per call | Cost per run |
 |---|---|---|---|---|---|---|
 | Ergo-1.0, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Ergo-1.0, effort max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Claude 3.5 Sonnet v2 | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Claude Sonnet 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Claude Haiku 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Ergo-1.0, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
 | Ergo-1.0, effort max | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
-| Claude 3.5 Sonnet v2 | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
+| Claude Sonnet 5.5, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
 | Hand-written reference | check | 192/192 | 0 | n/a | n/a | $0 |
 
 Raw outputs go in [`results/published/`](results/). Run them yourself and open a PR with
@@ -91,7 +95,11 @@ your model's row.
 ## Reasoning effort: is max worth it?
 
 Ergo always reasons and accepts five levels: `low`, `medium`, `high`, `xhigh`, `max`.
-Higher effort buys more reasoning tokens, which costs money and, more importantly, time:
+Claude 5-family models take the same five. On Bedrock each family reads effort from its
+own field (Ergo: `reasoning.effort`, Claude: `output_config.effort`). Ergo ignores fields it
+does not know without an error, so the wrong field silently runs every level at the default;
+this tool sends the right one for each. Higher effort buys more reasoning tokens, which
+costs money and, more importantly, time:
 
 - **Money stays small here.** A full 192-call `decide` run is about $0.50 at 500 output
   tokens per call and about $9 at 15,000 (`cedar-oracle estimate`). A `draft` round is cents.

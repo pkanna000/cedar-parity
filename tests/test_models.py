@@ -50,10 +50,19 @@ def test_bedrock_cache_point_and_cached_tokens_metered():
 
 
 def test_bedrock_no_reasoning_field_for_non_reasoning_models():
-    client, _ = bedrock("anthropic.claude-3-5-sonnet-20241022-v2:0")
+    client, _ = bedrock("amazon.nova-pro-v1:0")
     client.ask("sys", "prompt", effort="max")
     req = client._rt.converse.call_args.kwargs
     assert "additionalModelRequestFields" not in req
+
+
+def test_bedrock_claude_effort_goes_in_output_config():
+    client, _ = bedrock("global.anthropic.claude-sonnet-5-5")
+    client.ask("sys", "prompt", effort="low")
+    req = client._rt.converse.call_args.kwargs
+    assert req["additionalModelRequestFields"] == {"output_config": {"effort": "low"}}
+    assert req["inferenceConfig"]["maxTokens"] == 8192  # thinking needs room, like Ergo
+    assert "temperature" not in req["inferenceConfig"]  # Claude 5 models reject non-default sampling
 
 
 def test_bedrock_reasoning_floor_respected():

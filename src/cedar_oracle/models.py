@@ -23,7 +23,10 @@ PRICES: dict[str, tuple[float, float]] = {
     "global.amazon.ergo-1.0": (1.00, 3.00),
     "us.amazon.ergo-1.0": (1.10, 3.30),
     "amazon/ergo-1.0": (1.00, 3.00),  # OpenRouter
-    "anthropic.claude-3-5-sonnet-20241022-v2:0": (3.00, 15.00),
+    # Claude API list prices. AWS sets Bedrock's prices: check the Bedrock pricing page, and
+    # add 10% for regional profiles (us., eu.), which cost more than global ones on Bedrock.
+    "global.anthropic.claude-sonnet-5-5": (2.00, 10.00),
+    "global.anthropic.claude-haiku-5-5": (0.10, 0.50),  # prompts up to 100K tokens
 }
 
 # Cache reads per million tokens. Cache writes bill at 1.25x the input price on Bedrock.
@@ -31,14 +34,17 @@ CACHE_READ_PRICES: dict[str, float] = {
     "global.amazon.ergo-1.0": 0.03,
     "us.amazon.ergo-1.0": 0.033,
     "amazon/ergo-1.0": 0.03,
-    "anthropic.claude-3-5-sonnet-20241022-v2:0": 0.30,
+    "global.anthropic.claude-sonnet-5-5": 0.10,
+    "global.anthropic.claude-haiku-5-5": 0.01,
 }
 
-# Reasoning effort levels Ergo accepts on Bedrock. "none" and "minimal" return 400.
+# Reasoning effort levels Ergo and Claude 5-family models accept. Ergo returns 400 for
+# "none" and "minimal".
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
-# Always-reasoning models spend output tokens on reasoning before answering.
-REASONING_MARKERS = ("ergo",)
+# Models that reason before answering by default, spending output tokens on it: Ergo always
+# does, and Claude 5-family models run adaptive thinking unless told otherwise.
+REASONING_MARKERS = ("ergo", "claude-fable", "claude-mythos", "claude-opus-5", "claude-sonnet-5", "claude-haiku-5")
 
 # Output budget per effort for reasoning models. Reasoning is billed only for tokens used,
 # but Bedrock reserves the full maxTokens against your tokens-per-minute quota for every
@@ -53,6 +59,17 @@ READ_TIMEOUT_S = 900
 
 def is_reasoning(model: str) -> bool:
     return any(m in model for m in REASONING_MARKERS)
+
+
+def bedrock_effort_fields(model: str, effort: str) -> dict[str, Any]:
+    """The Converse ``additionalModelRequestFields`` that set reasoning effort for ``model``.
+
+    Each family reads effort from its own field. Ergo ignores fields it does not know without
+    an error, so the wrong shape silently runs every level at the model's default.
+    """
+    if "anthropic.claude" in model:
+        return {"output_config": {"effort": effort}}  # Claude: Messages API output_config
+    return {"reasoning": {"effort": effort}}  # Ergo
 
 
 def _pct(sorted_vals: list[float], p: float) -> float | None:
@@ -180,9 +197,7 @@ class BedrockClient(Client):
             "inferenceConfig": {"maxTokens": self.budget(effort)},
         }
         if effort and self.reasoning:
-            # Ergo reads effort from additionalModelRequestFields.reasoning.effort and silently
-            # ignores unknown fields, so a wrong shape means every level runs at the default.
-            req["additionalModelRequestFields"] = {"reasoning": {"effort": effort}}
+            req["additionalModelRequestFields"] = bedrock_effort_fields(self.model, effort)
         return req
 
     def ask(self, system: str, prompt: str, effort: str | None = None, cache: bool = False) -> str:
