@@ -2,9 +2,9 @@
 
 import pytest
 
-from cedar_oracle import check
-from cedar_oracle.redteam import fuzz, guarded_matcher, naive_matcher, run
-from cedar_oracle.specs import RBACSpec
+from cedar_parity import check
+from cedar_parity.redteam import fuzz, guarded_matcher, naive_matcher, run
+from cedar_parity.specs import RBACSpec
 
 SPEC = RBACSpec()
 REFERENCE = SPEC.reference.read_text()
@@ -27,7 +27,7 @@ def test_engine_quirk_is_real():
     assert p.matches("*-read-only", e.Action.EXECUTE) is True
 
 
-# Plausible model drafting mistakes -> (false permits, false denies) the oracle must report.
+# Plausible model drafting mistakes -> (false permits, false denies) the check must report.
 MUTANTS = {
     "fixes_the_quirk_instead_of_reproducing_it": (
         ('resource.name == "*-read-only"', 'resource.name like "*-read-only"'),
@@ -60,7 +60,7 @@ MUTANTS = {
 
 
 @pytest.mark.parametrize("name", sorted(MUTANTS))
-def test_oracle_measures_drafting_mistakes(name):
+def test_check_measures_drafting_mistakes(name):
     (old, new), expected = MUTANTS[name]
     assert REFERENCE.count(old) == 1
     score = check(SPEC, REFERENCE.replace(old, new))["score"]
@@ -90,7 +90,7 @@ def test_guarded_matcher_answers_exactly_or_refuses_under_fuzz():
 
 
 def test_batch_evaluation_matches_per_case():
-    from cedar_oracle.core import cedar_decide_all, cedar_decides
+    from cedar_parity.core import cedar_decide_all, cedar_decides
 
     cases = SPEC.cases()
     for policy in [REFERENCE] + [REFERENCE.replace(o, n) for (o, n), _ in MUTANTS.values()]:

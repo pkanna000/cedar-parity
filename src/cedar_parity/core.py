@@ -1,4 +1,4 @@
-"""Core: cases, the oracle contract, Cedar evaluation, validation and scoring."""
+"""Core: cases, the spec contract, Cedar evaluation, validation and scoring."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class Case:
 
 
 class Spec(Protocol):
-    """What an example must provide: the code being replaced, a schema, cases and an oracle."""
+    """What an example must provide: the code being replaced, a schema, cases, and what the code decides."""
 
     name: str
     source: Path  # the code a model translates into Cedar
@@ -40,7 +40,7 @@ class Spec(Protocol):
 
     def cases(self) -> list[Case]: ...
 
-    def oracle(self, case: Case) -> bool:
+    def expected(self, case: Case) -> bool:
         """Ground truth: what the existing code decides for this case."""
         ...
 
@@ -84,18 +84,18 @@ def validate(policies: str, schema: str) -> dict[str, Any]:
 
 
 def score_decisions(spec: Spec, cases: Sequence[Case], got: Sequence[bool | None]) -> dict[str, Any]:
-    """Compare decisions with the oracle, case by case.
+    """Compare decisions with what the existing code decides, case by case.
 
-    A false permit (allowed, oracle denies) is a security bug.
-    A false deny (denied, oracle allows) is an outage.
+    A false permit (allowed, the existing code denies) is a security bug.
+    A false deny (denied, the existing code allows) is an outage.
     ``None`` is no decision, such as a model answer cut off by its token budget. It is never
-    a permit, and it counts against accuracy rather than earning credit wherever the oracle
+    a permit, and it counts against accuracy rather than earning credit wherever the code
     happens to deny (114 of the 192 RBAC cases).
     """
     mismatches: list[dict[str, Any]] = []
     false_permits = false_denies = no_decision = 0
     for case, decision in zip(cases, got, strict=True):
-        expected = spec.oracle(case)
+        expected = spec.expected(case)
         if decision is None:
             no_decision += 1
         elif decision and not expected:

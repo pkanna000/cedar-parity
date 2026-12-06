@@ -1,8 +1,8 @@
-# cedar-policy-oracle
+# cedar-parity
 
 **Let an LLM write your Cedar policies. Prove them against the code they replace before they ship.**
 
-[![ci](https://github.com/pkanna000/cedar-policy-oracle/actions/workflows/ci.yml/badge.svg)](https://github.com/pkanna000/cedar-policy-oracle/actions/workflows/ci.yml)
+[![ci](https://github.com/pkanna000/cedar-parity/actions/workflows/ci.yml/badge.svg)](https://github.com/pkanna000/cedar-parity/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -11,11 +11,11 @@ role dictionaries, `if` chains, allow-lists. Moving that to [Cedar](https://www.
 makes it reviewable and analyzable, and LLMs are now good enough to do the translation.
 But a model that is 99% right about authorization is a security bug, not a tool.
 
-`cedar-policy-oracle` closes that gap with one rule:
+`cedar-parity` closes that gap with one rule:
 
-> **The model writes the policy. The engine decides. The oracle proves it.**
+> **The model writes the policy. Cedar decides. Your existing code proves it.**
 
-Your existing authorization code becomes the oracle. Every policy a model drafts is
+Your existing authorization code becomes the answer key. Every policy a model drafts is
 validated against your Cedar schema and replayed against the old code on every
 principal × resource × action case. Mismatches go back to the model with full context.
 Nothing ships unless it matches exactly, with zero false permits.
@@ -33,12 +33,12 @@ flowchart LR
 ## 60-second start (no model, no cloud account)
 
 ```bash
-pip install "cedar-policy-oracle @ git+https://github.com/pkanna000/cedar-policy-oracle"
+pip install "cedar-parity @ git+https://github.com/pkanna000/cedar-parity"
 
-cedar-oracle check          # reference Cedar port vs the Python engine: 192/192 in ~10 ms
-cedar-oracle redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 9 of 14 fail open
-cedar-oracle redteam --evaluator guarded --fuzz 2000   # the fix: 0 fail open, plus 8,000 random checks
-cedar-oracle estimate       # what a model run will cost and how long it will take
+cedar-parity check          # reference Cedar port vs the Python engine: 192/192 in ~10 ms
+cedar-parity redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 9 of 14 fail open
+cedar-parity redteam --evaluator guarded --fuzz 2000   # the fix: 0 fail open, plus 8,000 random checks
+cedar-parity estimate       # what a model run will cost and how long it will take
 ```
 
 For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (33 offline tests).
@@ -48,28 +48,28 @@ For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest
 Any Bedrock model, or any OpenAI-compatible endpoint (OpenRouter, LiteLLM, vLLM, SGLang).
 
 ```bash
-pip install "cedar-policy-oracle[bedrock] @ git+https://github.com/pkanna000/cedar-policy-oracle"
+pip install "cedar-parity[bedrock] @ git+https://github.com/pkanna000/cedar-parity"
 
-# Stage 1, governed: the model writes Cedar, the oracle checks it.
+# Stage 1, governed: the model writes Cedar, your existing code checks it.
 # The effort ladder pays for max reasoning only if the medium-effort draft fails.
-cedar-oracle draft --model us.amazon.ergo-1.0 --effort medium,max --repairs 2
-cedar-oracle draft --model global.anthropic.claude-sonnet-5-5 --effort medium,max --repairs 2
-cedar-oracle draft --model global.anthropic.claude-haiku-5-5 --effort medium,max --repairs 2
+cedar-parity draft --model us.amazon.ergo-1.0 --effort medium,max --repairs 2
+cedar-parity draft --model global.anthropic.claude-sonnet-5-5 --effort medium,max --repairs 2
+cedar-parity draft --model global.anthropic.claude-haiku-5-5 --effort medium,max --repairs 2
 
 # Stage 0, naive: the model decides every request itself, no Cedar. 8 calls in parallel,
 # shared policy prefix cached, hard stop at $5.
-cedar-oracle decide --model us.amazon.ergo-1.0 --effort low --concurrency 8 --cache --max-cost 5
+cedar-parity decide --model us.amazon.ergo-1.0 --effort low --concurrency 8 --cache --max-cost 5
 
 # The steelman: the same at max effort. Fewer calls in flight, because Bedrock reserves
 # quota per call, and a cap that fits a full run (about $9 at 15,000 output tokens a call).
-cedar-oracle decide --model us.amazon.ergo-1.0 --effort max --concurrency 4 --cache --max-cost 20
+cedar-parity decide --model us.amazon.ergo-1.0 --effort max --concurrency 4 --cache --max-cost 20
 
 # Is max effort worth it? One run per level, tabulated.
-cedar-oracle sweep --model us.amazon.ergo-1.0 --experiment draft --efforts low,medium,high,xhigh,max
+cedar-parity sweep --model us.amazon.ergo-1.0 --experiment draft --efforts low,medium,high,xhigh,max
 
 # Same thing through OpenRouter (the key is only ever sent to openrouter.ai)
 export OPENROUTER_API_KEY=...
-cedar-oracle draft --provider openai --model amazon/ergo-1.0 --effort medium
+cedar-parity draft --provider openai --model amazon/ergo-1.0 --effort medium
 ```
 
 Each run writes JSON to `results/`: accuracy, **false permits**, false denies, repair rounds,
@@ -106,7 +106,7 @@ this tool sends the right one for each. Higher effort buys more reasoning tokens
 costs money and, more importantly, time:
 
 - **Money stays small here.** A full 192-call `decide` run is about $0.50 at 500 output
-  tokens per call and about $9 at 15,000 (`cedar-oracle estimate`). A `draft` round is cents.
+  tokens per call and about $9 at 15,000 (`cedar-parity estimate`). A `draft` round is cents.
 - **Time grows fast.** At the independently measured ~164 output tokens/s and ~18.6 s to
   first token, a 15,000-token answer takes ~110 s. Anything over 60 s would hit boto3's
   default read timeout, and boto3 would then retry the same request. This tool sets a
@@ -132,16 +132,16 @@ costs money and, more importantly, time:
 
 Public single-run data points so far (one third-party review, small coding tasks): `low`
 used ~30% fewer output tokens than the default; `high` used ~1.9x the default and fixed
-one failing check. No public numbers for `xhigh` or `max` yet: `cedar-oracle sweep`
+one failing check. No public numbers for `xhigh` or `max` yet: `cedar-parity sweep`
 measures them on your own task.
 
 ## What it already found, before any model was called
 
 1. **A latent bug in the "before" code.** The example engine
-   ([`engine.py`](src/cedar_oracle/examples/rbac/engine.py)) grants analysts `execute` on
+   ([`engine.py`](src/cedar_parity/examples/rbac/engine.py)) grants analysts `execute` on
    agents matching `*-read-only`, but its wildcard check only handles a trailing `*`, so
    no real agent ever matches. The reference Cedar port is bug-compatible; a model that
-   "fixes" it scores 191/192 with one false permit, and the oracle says so. Translating
+   "fixes" it scores 191/192 with one false permit, and the check says so. Translating
    code to policy surfaces bugs you did not know you had.
 2. **Lightweight Cedar fallbacks can fail open.** The red-team suite compares any
    evaluator with real Cedar. A regex matcher of the kind some frameworks ship when the
@@ -156,12 +156,12 @@ measures them on your own task.
    matches Cedar.
 3. **Equivalence testing has a blind spot.** A drafted policy that drops a role check
    still scores 192/192 when every existing role already holds that permission. It only
-   bites when a new role appears. Keep human review in the loop; the oracle narrows what
+   bites when a new role appears. Keep human review in the loop; the check narrows what
    reviewers must look at, it does not replace them.
 
 ## Use it on your own authorization code
 
-Implement a `Spec` (see [`specs.py`](src/cedar_oracle/specs.py)):
+Implement a `Spec` (see [`specs.py`](src/cedar_parity/specs.py)):
 
 ```python
 class MySpec:
@@ -171,13 +171,13 @@ class MySpec:
     schema_hint = "Entities: User{role}, Invoice{owner, amount}; actions view, pay, refund."
 
     def cases(self) -> list[Case]: ...             # enumerate principal x resource x action
-    def oracle(self, case: Case) -> bool: ...      # call your existing code
+    def expected(self, case: Case) -> bool: ...    # call your existing code
 ```
 
 Point the red team at your own evaluator to check it against real Cedar:
 
 ```python
-from cedar_oracle.redteam import fuzz, run
+from cedar_parity.redteam import fuzz, run
 
 evaluator = lambda policies, case: my_engine(policies).is_allowed(case.request())
 print(run(evaluator))                                 # the 14 known traps
@@ -193,9 +193,9 @@ to watch are `fail_open` and `wrong_answers`, which should both be 0.
 
 | Step | Time |
 |---|---|
-| `check`: schema validation + 192 Cedar decisions + oracle | ~10 ms |
+| `check`: schema validation + 192 Cedar decisions + the existing code's 192 answers | ~10 ms |
 | 192 Cedar decisions, batched (one parse) | ~8 ms, 5x faster than one call per case |
-| 192 oracle decisions (the Python engine) | ~0.3 ms |
+| 192 decisions by the existing code (the Python engine) | ~0.3 ms |
 | `redteam --fuzz 2000`: 8,000 random decisions, each checked against Cedar | ~0.6 s |
 | A model call | seconds to minutes: see above |
 
@@ -218,7 +218,7 @@ as an identical prefix on every call so providers can serve it from cache (`--ca
 
 - More example specs: ABAC with context conditions, multi-tenant resources.
 - Cedar's symbolic analysis to catch blind spots equivalence testing cannot.
-- A GitHub Action that runs `cedar-oracle check` on every policy pull request.
+- A GitHub Action that runs `cedar-parity check` on every policy pull request.
 
 Contributions welcome: a new example spec, a model's results row, or a red-team case your
 evaluator gets wrong.

@@ -37,12 +37,12 @@ def _effort_for(round_no: int, ladder: Sequence[str | None]) -> str | None:
 
 def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | None] = (None,),
           cache: bool = False) -> dict[str, Any]:
-    """Stage 1: the model writes Cedar; Cedar decides; the oracle checks every case.
+    """Stage 1: the model writes Cedar; Cedar decides; the existing code checks every case.
 
     Every round sends the same task prefix (schema hint and source code) first, so repair
     rounds keep full context and providers can serve the prefix from their prompt cache.
     ``efforts`` is a ladder: round N uses efforts[N], the last entry repeats. "medium,max"
-    pays for max effort only when the first draft fails the oracle.
+    pays for max effort only when the first draft fails the check.
     """
     task = (
         f"{spec.schema_hint}\n\nTranslate the authorization rules in this code into Cedar:\n\n"
@@ -78,7 +78,7 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
         )
         prompt = (
             f"{task}\n\nYour previous Cedar:\n```cedar\n{policies}\n```\n\n"
-            f"The oracle replayed every case against the code above and found these problems:\n"
+            f"Replaying every case against the code above found these problems:\n"
             f"{json.dumps(problems, indent=1, default=str)}\n\n"
             "Fix them. Output the complete corrected Cedar."
         )

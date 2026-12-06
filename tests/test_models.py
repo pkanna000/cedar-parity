@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from cedar_oracle.models import MAX_TOKENS_BY_EFFORT, BedrockClient, OpenAICompatClient
+from cedar_parity.models import MAX_TOKENS_BY_EFFORT, BedrockClient, OpenAICompatClient
 
 ERGO_REPLY = {
     "output": {"message": {"content": [{"reasoningContent": {"reasoningText": {"text": "..."}}}, {"text": "DENY"}]}},

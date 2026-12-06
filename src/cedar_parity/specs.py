@@ -22,7 +22,7 @@ def _load(path: Path, name: str):
 
 
 class RBACSpec:
-    """cedar_oracle/examples/rbac: 4 roles x 8 resources x 6 actions = 192 cases."""
+    """cedar_parity/examples/rbac: 4 roles x 8 resources x 6 actions = 192 cases."""
 
     name = "rbac"
 
@@ -31,7 +31,7 @@ class RBACSpec:
         self.source = self.dir / "engine.py"
         self.schema = (self.dir / "policies" / "schema.json").read_text()
         self.reference = self.dir / "policies" / "rbac.cedar"
-        self.engine = _load(self.source, "cedar_oracle_rbac_engine")
+        self.engine = _load(self.source, "cedar_parity_rbac_engine")
         self.schema_hint = (
             "Cedar schema: entity User with attribute role (String); entity Resource with "
             "attributes kind (String) and name (String); actions create, read, update, delete, "
@@ -74,7 +74,7 @@ class RBACSpec:
             )
         return out
 
-    def oracle(self, case: Case) -> bool:
+    def expected(self, case: Case) -> bool:
         e = self.engine
         role = case.principal.split('"')[1]
         kind, name = case.resource.split('"')[1].split(":", 1)

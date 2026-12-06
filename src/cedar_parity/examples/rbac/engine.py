@@ -1,7 +1,7 @@
 """
 A small role-based access control engine for AI agents: the kind of authorization code
 that lives inside many agent platforms today. It is the "before" in this example: a model
-reads this file and translates it into Cedar, and cedar-oracle proves the translation.
+reads this file and translates it into Cedar, and cedar-parity proves the translation.
 
 It contains one real, easy-to-miss quirk, kept on purpose: see Permission.matches.
 """

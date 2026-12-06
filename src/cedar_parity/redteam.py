@@ -7,7 +7,7 @@ allowed a request that Cedar denies.
 
 Point it at your own evaluator:
 
-    from cedar_oracle.redteam import fuzz, run
+    from cedar_parity.redteam import fuzz, run
     report = run(lambda policies, case: my_engine(policies).allows(case.request()))
     report = fuzz(lambda policies, case: my_engine(policies).allows(case.request()), policies=2000)
 

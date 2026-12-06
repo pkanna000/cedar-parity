@@ -1,5 +1,5 @@
 // Cedar port of examples/rbac/engine.py ROLE_PERMISSIONS.
-// Hand-written reference. cedar-oracle checks it, and any
+// Hand-written reference. cedar-parity checks it, and any
 // model-drafted version, against the Python engine on every role x resource x action case.
 
 // Admin: Permission(<type>, ADMIN) on every resource type, and ADMIN matches every action.

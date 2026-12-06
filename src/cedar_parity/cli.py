@@ -1,11 +1,11 @@
-"""cedar-oracle command line.
+"""cedar-parity command line.
 
-  cedar-oracle check    [POLICY]                       score a .cedar file (default: the reference)
-  cedar-oracle draft    --model M [--effort medium,max]  a model writes Cedar, the oracle checks it
-  cedar-oracle decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
-  cedar-oracle sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
-  cedar-oracle estimate --model M                         projected cost and time before you spend
-  cedar-oracle redteam  [--evaluator naive|guarded] [--fuzz N]   differential test against real Cedar
+  cedar-parity check    [POLICY]                       score a .cedar file (default: the reference)
+  cedar-parity draft    --model M [--effort medium,max]  a model writes Cedar, the existing code checks it
+  cedar-parity decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
+  cedar-parity sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
+  cedar-parity estimate --model M                         projected cost and time before you spend
+  cedar-parity redteam  [--evaluator naive|guarded] [--fuzz N]   differential test against real Cedar
 """
 
 from __future__ import annotations
@@ -133,16 +133,16 @@ def _estimate(args) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="cedar-oracle", description=__doc__,
+    ap = argparse.ArgumentParser(prog="cedar-parity", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default="results", help="where JSON results are written")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    c = sub.add_parser("check", help="score a Cedar policy file against the oracle")
+    c = sub.add_parser("check", help="score a Cedar policy file against the existing code")
     c.add_argument("policy", nargs="?", type=Path)
     c.add_argument("--example", default="rbac", choices=sorted(SPECS))
 
-    d = sub.add_parser("draft", help="a model writes Cedar; the oracle checks it")
+    d = sub.add_parser("draft", help="a model writes Cedar; the existing code checks it")
     _model_args(d)
     d.add_argument("--effort", help=f"one level or a ladder per repair round, from {', '.join(EFFORTS)}")
     d.add_argument("--repairs", type=int, default=1)

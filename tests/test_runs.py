@@ -2,9 +2,9 @@
 
 import threading
 
-from cedar_oracle.models import Client, EmptyAnswer
-from cedar_oracle.runs import decide, draft, parse_decision
-from cedar_oracle.specs import RBACSpec
+from cedar_parity.models import Client, EmptyAnswer
+from cedar_parity.runs import decide, draft, parse_decision
+from cedar_parity.specs import RBACSpec
 
 SPEC = RBACSpec()
 REFERENCE = SPEC.reference.read_text()
@@ -67,7 +67,7 @@ def test_draft_reports_failure_after_repairs():
 
 def test_decide_always_allow_is_scored_as_false_permits():
     out = decide(SPEC, FakeClient(["ALLOW"]), concurrency=4)
-    assert out["score"]["false_permits"] == sum(not SPEC.oracle(c) for c in SPEC.cases())
+    assert out["score"]["false_permits"] == sum(not SPEC.expected(c) for c in SPEC.cases())
 
 
 def test_decide_concurrency_does_not_change_the_score():
@@ -99,7 +99,7 @@ def test_decide_empty_answers_count_against_accuracy():
 
     out = decide(SPEC, Truncated(["unused"]), concurrency=4)
     assert out["no_answer"] == len(SPEC.cases())
-    assert out["score"]["accuracy"] == 0.0  # 114 oracle denies earn no credit
+    assert out["score"]["accuracy"] == 0.0  # 114 expected denies earn no credit
     assert out["score"]["false_permits"] == 0
 
 
