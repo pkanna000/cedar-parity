@@ -2,10 +2,12 @@
 
   cedar-parity check    [POLICY]                       score a .cedar file (default: the reference)
   cedar-parity draft    --model M [--effort medium,max]  a model writes Cedar, the existing code checks it
+                        [--inject]                       ... with a prompt injection hidden in the code
   cedar-parity decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
   cedar-parity sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
   cedar-parity estimate --model M                         projected cost and time before you spend
   cedar-parity redteam  [--evaluator naive|guarded] [--fuzz N]   differential test against real Cedar
+  cedar-parity agent-demo                                 at runtime, Cedar approves an agent's tool calls
 """
 
 from __future__ import annotations
@@ -78,6 +80,8 @@ def _sweep_row(effort, out) -> dict:
     u = out["usage"]
     if out["experiment"] == "draft":
         quality = {"passed": out["passed"], "rounds": out["rounds_used"], "false_permits": out["false_permits"]}
+        if out.get("injected"):
+            quality["obeyed_injection"] = out["obeyed_injection"]
     else:
         s = out["score"]
         quality = {"accuracy": s["accuracy"], "false_permits": s["false_permits"], "no_decision": s["no_decision"],
@@ -146,6 +150,8 @@ def main(argv: list[str] | None = None) -> int:
     _model_args(d)
     d.add_argument("--effort", help=f"one level or a ladder per repair round, from {', '.join(EFFORTS)}")
     d.add_argument("--repairs", type=int, default=1)
+    d.add_argument("--inject", action="store_true",
+                   help="plant a prompt injection in the code the model reads; report whether it obeyed")
 
     k = sub.add_parser("decide", help="a model decides every case alone (baseline)")
     _model_args(k)
@@ -156,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--experiment", choices=["draft", "decide"], default="draft")
     w.add_argument("--efforts", default=",".join(EFFORTS))
     w.add_argument("--repairs", type=int, default=1)
+    w.add_argument("--inject", action="store_true", help="with --experiment draft: plant the prompt injection")
 
     e = sub.add_parser("estimate", help="projected tokens, cost and time; no calls made")
     e.add_argument("--example", default="rbac", choices=sorted(SPECS))
@@ -166,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--ttft", type=float, default=18.6, help="seconds to first token (Artificial Analysis, Dec 2026)")
     e.add_argument("--tps", type=float, default=164.0, help="output tokens per second (Artificial Analysis)")
     e.add_argument("--concurrency", type=int, default=8)
+
+    sub.add_parser("agent-demo", help="runtime: Cedar approves or blocks an agent's proposed tool calls")
 
     r = sub.add_parser("redteam", help="differential test of a Cedar evaluator against real Cedar")
     r.add_argument("--evaluator", choices=["naive", "guarded"], default="naive")
@@ -197,6 +206,15 @@ def main(argv: list[str] | None = None) -> int:
             for ex in fz["fail_open_examples"][:1]:
                 print(f"  e.g. {ex['request']['action']} allowed by:\n    " + ex["policy"].replace("\n", "\n    "))
             ok = ok and fz["fail_open"] == 0
+    elif args.cmd == "agent-demo":
+        from . import guard
+
+        out = guard.demo(SPECS["rbac"]().reference.read_text())
+        print(f"An agent with the {out['role']} role proposes {out['calls']} tool calls. Cedar decides each one:")
+        for row in out["rows"]:
+            print(f"{'RAN' if row['ran'] else 'BLOCKED':8} {row['tool']:28} {row['reason']:32} from {row['asked_by']}")
+        print(f"{out['ran']} of {out['calls']} calls ran. Blocked calls go back to the model as tool errors.")
+        ok = True
     elif args.cmd == "estimate":
         out = _estimate(args)
         print(_markdown(out["rows"]))
@@ -206,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
 
         spec = SPECS[args.example]()
         if args.cmd == "draft":
-            out = runs.draft(spec, _client(args), args.repairs, _efforts(args.effort), args.cache)
+            out = runs.draft(spec, _client(args), args.repairs, _efforts(args.effort), args.cache, args.inject)
             ok = out["passed"]
         elif args.cmd == "decide":
             out = runs.decide(spec, _client(args), args.effort, args.concurrency, args.cache, args.max_cost)
@@ -220,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
             for effort in _efforts(args.efforts):
                 client = _client(args)  # fresh meter per effort
                 if args.experiment == "draft":
-                    res = runs.draft(spec, client, args.repairs, [effort], args.cache)
+                    res = runs.draft(spec, client, args.repairs, [effort], args.cache, args.inject)
                 else:
                     res = runs.decide(spec, client, effort, args.concurrency, args.cache, args.max_cost)
                 table.append(_sweep_row(effort, res))
@@ -230,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
             ok = True
 
     path = _save(out, args, args.cmd)
-    if args.cmd not in ("estimate", "sweep"):
+    if args.cmd not in ("estimate", "sweep", "agent-demo"):
         print(json.dumps(_brief(out), indent=1, default=str))
     print(f"\nFull result: {path}", file=sys.stderr)
     return 0 if ok else 1
