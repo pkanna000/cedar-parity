@@ -3,6 +3,7 @@
   cedar-parity check    [POLICY]                       score a .cedar file (default: the reference)
   cedar-parity draft    --model M [--effort medium,max]  a model writes Cedar, the existing code checks it
   cedar-parity decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
+                      [--resume ANSWERS]               ... continuing a stopped run
   cedar-parity sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
   cedar-parity estimate --model M                         projected cost and time before you spend
   cedar-parity redteam  [--evaluator naive|guarded] [--fuzz N]   differential test against real Cedar
@@ -19,6 +20,8 @@ from pathlib import Path
 from .core import check
 from .models import EFFORTS, PRICES, READ_TIMEOUT_S
 from .specs import SPECS
+
+INSTALL = 'pip install -U "cedar-parity[bedrock] @ git+https://github.com/pkanna000/cedar-parity"'
 
 
 def _efforts(value: str | None) -> list[str | None]:
@@ -42,11 +45,15 @@ def _client(args):
     return OpenAICompatClient(args.model, args.base_url, args.max_tokens, None, price, api_key_env=args.api_key_env)
 
 
-def _save(out: dict, args, kind: str) -> Path:
+def _stamped(args, kind: str, suffix: str) -> Path:
     results = Path(args.results)
     results.mkdir(parents=True, exist_ok=True)
     tag = (getattr(args, "model", None) or "reference").replace(":", "_").replace("/", "_")
-    path = results / f"{kind}-{tag}-{datetime.now():%Y%m%d-%H%M%S}.json"
+    return results / f"{kind}-{tag}-{datetime.now():%Y%m%d-%H%M%S}{suffix}"
+
+
+def _save(out: dict, args, kind: str) -> Path:
+    path = _stamped(args, kind, ".json")
     path.write_text(json.dumps(out, indent=1, default=str))
     return path
 
@@ -63,7 +70,7 @@ def _model_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--example", default="rbac", choices=sorted(SPECS))
     p.add_argument("--model", required=True, help="e.g. us.amazon.ergo-1.0 or amazon/ergo-1.0")
     p.add_argument("--provider", choices=["bedrock", "openai"], default="bedrock")
-    p.add_argument("--region", default="us-east-1")
+    p.add_argument("--region", help="AWS region (default: AWS_REGION, then your AWS profile, then us-east-1)")
     p.add_argument("--base-url", default="https://openrouter.ai/api/v1")
     p.add_argument("--api-key-env", help="env var holding the key (default: by host)")
     p.add_argument("--max-tokens", type=int, help="output budget per call (default: by effort)")
@@ -132,6 +139,79 @@ def _estimate(args) -> dict:
     }
 
 
+def _where(args) -> str:
+    """Where model calls go. Fixes args.region so every client in the run uses the same one."""
+    if args.provider != "bedrock":
+        return args.base_url
+    from .models import resolve_region
+
+    args.region = resolve_region(args.region)
+    return f"Bedrock in {args.region}"
+
+
+def _known_error(exc: Exception, args) -> str | None:
+    """One actionable line for the failures people hit first, instead of a traceback."""
+    from .runs import ResumeMismatch
+
+    if isinstance(exc, ResumeMismatch):
+        return str(exc)
+    if isinstance(exc, ModuleNotFoundError) and exc.name in ("boto3", "botocore", "awscrt"):
+        return f"{exc.name} is not installed. Install the bedrock extra: {INSTALL}"
+    try:
+        from botocore.exceptions import BotoCoreError, ClientError
+    except ImportError:
+        return None
+    if isinstance(exc, ClientError):
+        err = exc.response.get("Error", {})
+        return (f"Bedrock in {args.region} refused the call: {err.get('Code')}: {err.get('Message')}"
+                " Check that your account can use this model in that region, or pass --region.")
+    if not isinstance(exc, BotoCoreError):
+        return None
+    name = type(exc).__name__
+    if name == "MissingDependencyException":
+        return f"{exc} The bedrock extra includes it: {INSTALL}"
+    if "Credential" in name or "Token" in name or name == "ProfileNotFound":
+        return f"{exc}. Sign in with `aws login` (or `aws sso login`, or `aws configure`) and run it again."
+    return f"{name}: {exc}"
+
+
+def _model_run(args, spec, runs) -> tuple[dict, bool]:
+    """draft, decide or sweep against a live model."""
+    if args.cmd == "draft":
+        out = runs.draft(spec, _client(args), args.repairs, _efforts(args.effort), args.cache)
+        ok = out["passed"]
+    elif args.cmd == "decide":
+        args.answers = args.resume or _stamped(args, "decide", ".answers.jsonl")
+        out = runs.decide(spec, _client(args), args.effort, args.concurrency, args.cache, args.max_cost,
+                          answers=args.answers, resume=args.resume)
+        if not out["complete"]:
+            n, total = out["score"]["cases"], out["score"]["cases"] + out["not_asked"]
+            if out["stopped"]:
+                print(f"warning: the run stopped after {n} of {total} cases ({out['stopped']}). Every answer so far"
+                      f" is saved. To finish it, run the same command with --resume {args.answers}"
+                      " and a lower --concurrency.", file=sys.stderr)
+            else:
+                print(f"warning: --max-cost stopped the run after {n} of {total} cases; the score covers only that"
+                      f" random sample. To finish it, run the same command with --resume {args.answers}"
+                      " and a higher --max-cost.", file=sys.stderr)
+        ok = out["stopped"] is None
+    else:
+        table = []
+        for effort in _efforts(args.efforts):
+            client = _client(args)  # fresh meter per effort
+            if args.experiment == "draft":
+                res = runs.draft(spec, client, args.repairs, [effort], args.cache)
+            else:
+                res = runs.decide(spec, client, effort, args.concurrency, args.cache, args.max_cost)
+            table.append(_sweep_row(effort, res))
+            print(f"done: effort={effort} cost={res['usage']['cost_usd']}", file=sys.stderr)
+        out = {"experiment": "sweep", "of": args.experiment, "model": args.model, "rows": table}
+        print(_markdown(table))
+        ok = True
+
+    return out, ok
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="cedar-parity", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -150,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser("decide", help="a model decides every case alone (baseline)")
     _model_args(k)
     k.add_argument("--effort", choices=EFFORTS)
+    k.add_argument("--resume", type=Path, metavar="ANSWERS",
+                   help="continue a stopped run from its .answers.jsonl, asking only the cases it lacks")
 
     w = sub.add_parser("sweep", help="run draft or decide once per effort level and tabulate")
     _model_args(w)
@@ -205,29 +287,22 @@ def main(argv: list[str] | None = None) -> int:
         from . import runs
 
         spec = SPECS[args.example]()
-        if args.cmd == "draft":
-            out = runs.draft(spec, _client(args), args.repairs, _efforts(args.effort), args.cache)
-            ok = out["passed"]
-        elif args.cmd == "decide":
-            out = runs.decide(spec, _client(args), args.effort, args.concurrency, args.cache, args.max_cost)
-            if not out["complete"]:
-                n = out["score"]["cases"]
-                print(f"warning: --max-cost stopped the run after {n} of {n + out['skipped_over_budget']} cases;"
-                      " the score covers only that random sample", file=sys.stderr)
-            ok = True
-        else:
-            table = []
-            for effort in _efforts(args.efforts):
-                client = _client(args)  # fresh meter per effort
-                if args.experiment == "draft":
-                    res = runs.draft(spec, client, args.repairs, [effort], args.cache)
-                else:
-                    res = runs.decide(spec, client, effort, args.concurrency, args.cache, args.max_cost)
-                table.append(_sweep_row(effort, res))
-                print(f"done: effort={effort} cost={res['usage']['cost_usd']}", file=sys.stderr)
-            out = {"experiment": "sweep", "of": args.experiment, "model": args.model, "rows": table}
-            print(_markdown(table))
-            ok = True
+        try:
+            print(f"{args.cmd}: {args.model} on {_where(args)}. A reasoning call can take minutes;"
+                  " the result prints when the run ends.", file=sys.stderr)
+            out, ok = _model_run(args, spec, runs)
+        except Exception as exc:
+            message = _known_error(exc, args)
+            if message is None:
+                raise
+            print(f"error: {message}", file=sys.stderr)
+            saved = getattr(args, "answers", None)
+            if saved and Path(saved).exists():
+                print(f"Answers so far are in {saved}. Fix the error, then run the same command with"
+                      f" --resume {saved}", file=sys.stderr)
+            return 2
+        if args.provider == "bedrock":
+            out["region"] = args.region
 
     path = _save(out, args, args.cmd)
     if args.cmd not in ("estimate", "sweep"):

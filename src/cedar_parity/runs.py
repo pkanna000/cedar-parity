@@ -5,13 +5,15 @@ from __future__ import annotations
 import json
 import random
 import re
+import sys
 import threading
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 from .core import Case, Spec, check, score_decisions
-from .models import Client, EmptyAnswer
+from .models import Client, EmptyAnswer, is_transient
 
 DRAFT_SYSTEM = (
     "You translate authorization code into Cedar policies. Reproduce the code's exact "
@@ -105,8 +107,49 @@ def parse_decision(answer: str) -> bool | None:
     return found.pop() if len(found) == 1 else None
 
 
+class ResumeMismatch(ValueError):
+    """The answer log given to --resume belongs to a different model, effort or example."""
+
+
+def load_answers(path: Path, run: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Read an answer log. Lines cut off by a crash are skipped; the last line for a case wins."""
+    records: dict[str, dict[str, Any]] = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if "run" in rec and rec["run"] != run:
+            raise ResumeMismatch(f"{path} holds answers for {rec['run']}, not {run}")
+        if "case" in rec:
+            records[rec["case"]] = rec
+    return records
+
+
+class _AnswerLog:
+    """Appends one JSON line per answered case, as it arrives, so no answer is lost to a crash."""
+
+    def __init__(self, path: Path, run: dict[str, Any]):
+        self.path = Path(path)
+        self.lock = threading.Lock()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.path.exists() or not self.path.stat().st_size:
+            self._write({"run": run})
+        elif not self.path.read_bytes().endswith(b"\n"):
+            with self.path.open("a", encoding="utf-8") as f:
+                f.write("\n")
+
+    def _write(self, rec: dict[str, Any]) -> None:
+        with self.lock, self.path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+
+    def add(self, label: str, decision: bool | None, empty: bool, usage: dict[str, Any] | None) -> None:
+        self._write({"case": label, "decision": decision, "no_answer": empty, **(usage or {})})
+
+
 def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: int = 8,
-           cache: bool = False, max_cost: float | None = None) -> dict[str, Any]:
+           cache: bool = False, max_cost: float | None = None, answers: Path | None = None,
+           resume: Path | None = None) -> dict[str, Any]:
     """Stage 0: the model decides every request on its own, from the source code. No Cedar.
 
     The policy source sits in the system prompt, identical for every call, so it can be
@@ -114,16 +157,34 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
     never a permit, and it counts against accuracy. ``max_cost`` stops issuing new calls once
     the metered spend passes it; cases never asked are left out of the score and the run is
     marked incomplete, so a budget stop cannot pass for correct denies.
+
+    Each answer is appended to ``answers`` (JSON lines) as it arrives. ``resume`` reads such a
+    log and asks only the cases it lacks; its tokens and cost count toward the run. Throttling
+    that outlasts the client's pauses stops the run the same way a budget stop does, so it can
+    be resumed later. Any other error is raised once the calls in flight finish.
     """
     system = f"{DECIDE_SYSTEM}\n\nPolicy (as code):\n```python\n{spec.source.read_text()}\n```"
     cases = spec.cases()
+    run = {"spec": spec.name, "model": client.model, "effort": effort}
+    prior = load_answers(resume, run) if resume else {}
+    prior = {c.label: prior[c.label] for c in cases if c.label in prior}
+    for rec in prior.values():
+        client.meter.add(rec.get("input_tokens", 0), rec.get("output_tokens", 0), rec.get("seconds", 0.0),
+                         rec.get("answer", ""), reasoning=rec.get("reasoning_tokens"),
+                         cached=rec.get("cached_input_tokens", 0), cache_write=rec.get("cache_write_tokens", 0),
+                         truncated=rec.get("truncated", False))
+    log = _AnswerLog(answers, run) if answers else None
     stop = threading.Event()
-    no_answer = 0
+    stopped: list[str] = []
+    no_answer = sum(1 for rec in prior.values() if rec.get("no_answer"))
+    answered = len(prior)
     lock = threading.Lock()
     not_asked = object()
 
     def ask(case: Case) -> Any:
-        nonlocal no_answer
+        nonlocal no_answer, answered
+        if case.label in prior:
+            return prior[case.label]["decision"]
         if stop.is_set():
             return not_asked
         cost = client.meter.cost_usd()
@@ -132,12 +193,26 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
             return not_asked
         prompt = f"Request: {json.dumps(case.request())}\nEntities: {json.dumps(list(case.entities))}\nALLOW or DENY?"
         try:
-            answer = client.ask(system, prompt, effort=effort, cache=cache)
+            decision, empty = parse_decision(client.ask(system, prompt, effort=effort, cache=cache)), False
         except EmptyAnswer:
+            decision, empty = None, True
+        except Exception as exc:
+            stop.set()
+            if not is_transient(exc):
+                raise
+            err = (getattr(exc, "response", None) or {}).get("Error") or {}
+            reason = f"{err['Code']}: {err.get('Message', '')}" if err.get("Code") else f"{type(exc).__name__}: {exc}"
             with lock:
-                no_answer += 1
-            return None
-        return parse_decision(answer)
+                stopped.append(reason)
+            return not_asked
+        if log:
+            log.add(case.label, decision, empty, client.last_call())
+        with lock:
+            no_answer += int(empty)
+            answered += 1
+            if answered % 10 == 0:
+                print(f"{answered} of {len(cases)} cases answered, ${client.meter.cost_usd()}", file=sys.stderr)
+        return decision
 
     # Ask in a fixed shuffled order, so that if max_cost stops the run, the cases asked are a
     # random sample across roles rather than the first role's cases.
@@ -146,14 +221,19 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
     with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool:
         got = dict(zip(order, pool.map(ask, [cases[i] for i in order]), strict=True))
     asked = [(case, got[i]) for i, case in enumerate(cases) if got[i] is not not_asked]
+    missing = len(cases) - len(asked)
 
     return {
         "experiment": "decide",
         "spec": spec.name,
         "effort": effort,
-        "complete": len(asked) == len(cases),
+        "complete": missing == 0,
         "score": score_decisions(spec, [c for c, _ in asked], [d for _, d in asked]),
         "no_answer": no_answer,
-        "skipped_over_budget": len(cases) - len(asked),
+        "not_asked": missing,
+        "skipped_over_budget": 0 if stopped else missing,
+        "stopped": stopped[0] if stopped else None,
+        "resumed_answers": len(prior),
+        "answers_file": str(answers) if answers else None,
         "usage": client.meter.summary(),
     }
