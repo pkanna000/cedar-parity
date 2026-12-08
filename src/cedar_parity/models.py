@@ -77,6 +77,15 @@ def is_transient(exc: BaseException) -> bool:
                                   "ConnectionClosedError")
 
 
+def needs_sign_in(exc: BaseException) -> bool:
+    """Expired or missing AWS credentials: waiting will not help, signing in again will."""
+    name = type(exc).__name__
+    code = ((getattr(exc, "response", None) or {}).get("Error") or {}).get("Code")
+    return (name.startswith("Login") or code in ("ExpiredTokenException", "ExpiredToken")
+            or name in ("NoCredentialsError", "PartialCredentialsError", "CredentialRetrievalError",
+                        "TokenRetrievalError", "SSOTokenLoadError", "UnauthorizedSSOTokenError"))
+
+
 def is_reasoning(model: str) -> bool:
     return any(m in model for m in REASONING_MARKERS)
 
@@ -253,9 +262,12 @@ class BedrockClient(Client):
 
         super().__init__(model, max_tokens, effort, price)
         self.region = resolve_region(region)
-        self._rt = boto3.client(
+        # The session, not only the client, carries the region: `aws login` credentials refresh
+        # every 15 minutes through a sign-in client that takes the session's region, and fail
+        # with NoRegionError mid-run when the AWS profile has none.
+        self._session = boto3.session.Session(region_name=self.region)
+        self._rt = self._session.client(
             "bedrock-runtime",
-            region_name=self.region,
             config=Config(
                 read_timeout=read_timeout,
                 connect_timeout=10,

@@ -42,7 +42,7 @@ cedar-parity estimate       # what a model run will cost and how long it will ta
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (57 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (60 offline tests).
 
 ## AI engineering skills, one command each
 
@@ -146,7 +146,8 @@ costs money and, more importantly, time:
   `ThrottlingException` or a similar overload error after boto3's own quick retries, every
   call of the run pauses together, for 15 s, then 30, 60, 120, 240 and 300 s (about 13
   minutes in all). If Bedrock still refuses, `decide` stops asking, keeps every answer it
-  has, marks the result `"complete": false` and prints the `--resume` command.
+  has, marks the result `"complete": false` and prints the `--resume` command. An expired
+  sign-in (an `aws login` session lasts up to 12 hours) stops the run the same way.
 - **Quota is reserved up front.** Bedrock deducts the input plus the full `maxTokens`
   from your tokens-per-minute quota when each request starts, then settles at what was
   used. The budget therefore scales with effort (8K for `low` up to 64K for `max`)

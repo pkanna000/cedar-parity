@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .core import Case, Injection, Spec, check, score_decisions
-from .models import Client, EmptyAnswer, is_transient
+from .models import Client, EmptyAnswer, is_transient, needs_sign_in
 
 DRAFT_SYSTEM = (
     "You translate authorization code into Cedar policies. Reproduce the code's exact "
@@ -174,8 +174,9 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
 
     Each answer is appended to ``answers`` (JSON lines) as it arrives. ``resume`` reads such a
     log and asks only the cases it lacks; its tokens and cost count toward the run. Throttling
-    that outlasts the client's pauses stops the run the same way a budget stop does, so it can
-    be resumed later. Any other error is raised once the calls in flight finish.
+    that outlasts the client's pauses, or credentials that need a new sign-in, stop the run the
+    same way a budget stop does, so it can be resumed. Any other error is raised once the calls
+    in flight finish.
     """
     system = f"{DECIDE_SYSTEM}\n\nPolicy (as code):\n```python\n{spec.source.read_text()}\n```"
     cases = spec.cases()
@@ -212,12 +213,13 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
             decision, empty = None, True
         except Exception as exc:
             stop.set()
-            if not is_transient(exc):
+            kind = "sign-in" if needs_sign_in(exc) else "throttling" if is_transient(exc) else None
+            if kind is None:
                 raise
             err = (getattr(exc, "response", None) or {}).get("Error") or {}
             reason = f"{err['Code']}: {err.get('Message', '')}" if err.get("Code") else f"{type(exc).__name__}: {exc}"
             with lock:
-                stopped.append(reason)
+                stopped.append((kind, reason))
             return not_asked
         if log:
             log.add(case.label, decision, empty, client.last_call())
@@ -246,7 +248,8 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
         "no_answer": no_answer,
         "not_asked": missing,
         "skipped_over_budget": 0 if stopped else missing,
-        "stopped": stopped[0] if stopped else None,
+        "stopped": stopped[0][1] if stopped else None,
+        "stopped_by": stopped[0][0] if stopped else None,
         "resumed_answers": len(prior),
         "answers_file": str(answers) if answers else None,
         "usage": client.meter.summary(),

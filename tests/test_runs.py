@@ -217,3 +217,12 @@ def test_resume_survives_a_line_cut_off_by_a_crash(tmp_path):
     assert out["complete"] and out["resumed_answers"] == 5
     again = decide(SPEC, FlakyClient(), concurrency=1, answers=log, resume=log)
     assert again["resumed_answers"] == 192  # every line written after the cut is readable
+
+
+def test_decide_stops_cleanly_when_the_sign_in_expires(tmp_path):
+    from botocore.exceptions import LoginRefreshRequired
+
+    log = tmp_path / "answers.jsonl"
+    out = decide(SPEC, FlakyClient(fail_from=7, error=LoginRefreshRequired), concurrency=1, answers=log)
+    assert out["stopped_by"] == "sign-in" and out["not_asked"] == 185
+    assert len(log.read_text().splitlines()) == 1 + 7
