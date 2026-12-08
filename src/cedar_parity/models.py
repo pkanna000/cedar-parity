@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import sys
 import threading
 import time
 import urllib.parse
@@ -56,6 +58,24 @@ MAX_TOKENS_BY_EFFORT = {None: 16384, "low": 8192, "medium": 16384, "high": 32768
 # and its default retries would then re-send the same expensive request.
 READ_TIMEOUT_S = 900
 
+# Bedrock answers these when it is overloaded or the account is over its quota. boto3 retries
+# them a few times within seconds; a new account's per-minute quota needs minutes. Every call
+# of the client pauses together, longer each time, about 13 minutes in all before it gives up.
+TRANSIENT_CODES = {"ThrottlingException", "TooManyRequestsException", "ServiceUnavailableException",
+                   "ModelNotReadyException", "ModelTimeoutException", "InternalServerException"}
+THROTTLE_WAITS_S = (15, 30, 60, 120, 240, 300)
+
+
+def is_transient(exc: BaseException) -> bool:
+    """Throttling, overload or a dropped connection: worth asking again later, not a bad request."""
+    code = ((getattr(exc, "response", None) or {}).get("Error") or {}).get("Code")
+    if code in TRANSIENT_CODES:
+        return True
+    if getattr(exc, "code", None) in (429, 500, 502, 503, 504):  # HTTP errors from OpenAI-compatible hosts
+        return True
+    return type(exc).__name__ in ("ReadTimeoutError", "ConnectTimeoutError", "EndpointConnectionError",
+                                  "ConnectionClosedError")
+
 
 def is_reasoning(model: str) -> bool:
     return any(m in model for m in REASONING_MARKERS)
@@ -91,6 +111,7 @@ class Meter:
     reasoning_estimated: bool = False
     empty_answers: int = 0
     truncated: int = 0
+    throttled: int = 0
     latencies: list[float] = field(default_factory=list)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
@@ -142,6 +163,7 @@ class Meter:
                 "seconds_sum": round(sum(lat), 1),
                 "empty_answers": self.empty_answers,
                 "truncated": self.truncated,
+                "throttled_waits": self.throttled,
                 "cost_usd": self.cost_usd(),
             }
 
@@ -157,6 +179,45 @@ class Client:
         self.max_tokens_override = max_tokens
         self.effort = effort
         self.meter = Meter(model, price)
+        self.throttle_waits: tuple[float, ...] = THROTTLE_WAITS_S
+        self._sleep = time.sleep
+        self._local = threading.local()
+        self._pause_lock = threading.Lock()
+        self._resume_at = 0.0
+
+    def last_call(self) -> dict[str, Any] | None:
+        """Usage of the latest call made from this thread, for per-case records."""
+        return getattr(self._local, "last", None)
+
+    def _record(self, inp: int, out: int, secs: float, text: str, reasoning: int | None = None,
+                cached: int = 0, cache_write: int = 0, truncated: bool = False) -> None:
+        self.meter.add(inp, out, secs, text, reasoning=reasoning, cached=cached, cache_write=cache_write,
+                       truncated=truncated)
+        self._local.last = {"input_tokens": inp, "output_tokens": out, "reasoning_tokens": reasoning,
+                            "cached_input_tokens": cached, "cache_write_tokens": cache_write,
+                            "seconds": round(secs, 2), "truncated": truncated, "answer": text[:2000]}
+
+    def _patiently(self, call):
+        """Run ``call()``. On throttling or overload, pause every call of this client, then retry."""
+        for wait in (*self.throttle_waits, None):
+            pause = self._resume_at - time.monotonic()
+            if pause > 0:
+                self._sleep(pause)
+            try:
+                return call()
+            except Exception as exc:
+                if wait is None or not is_transient(exc):
+                    raise
+                with self._pause_lock:
+                    self.meter.throttled += 1
+                    until = time.monotonic() + wait * random.uniform(0.8, 1.2)
+                    extended = until > self._resume_at
+                    self._resume_at = max(self._resume_at, until)
+                if extended:
+                    code = ((getattr(exc, "response", None) or {}).get("Error") or {}).get("Code")
+                    print(f"{code or type(exc).__name__} from {self.model}: pausing all calls for about"
+                          f" {wait} s, then retrying", file=sys.stderr)
+        raise AssertionError("unreachable")
 
     def budget(self, effort: str | None) -> int:
         if self.max_tokens_override:
@@ -167,16 +228,34 @@ class Client:
         raise NotImplementedError
 
 
+DEFAULT_REGION = "us-east-1"
+
+
+def resolve_region(region: str | None = None) -> str:
+    """--region, else AWS_REGION, else boto3's lookup (AWS_DEFAULT_REGION, then the profile), else us-east-1.
+
+    boto3 itself ignores AWS_REGION, which the AWS CLI and the other SDKs honor first.
+    """
+    if region:
+        return region
+    if os.environ.get("AWS_REGION"):
+        return os.environ["AWS_REGION"]
+    import boto3
+
+    return boto3.session.Session().region_name or DEFAULT_REGION
+
+
 class BedrockClient(Client):
-    def __init__(self, model: str, region: str, max_tokens: int | None = None, effort=None, price=None,
-                 read_timeout: int = READ_TIMEOUT_S):
+    def __init__(self, model: str, region: str | None = None, max_tokens: int | None = None, effort=None,
+                 price=None, read_timeout: int = READ_TIMEOUT_S):
         import boto3
         from botocore.config import Config
 
         super().__init__(model, max_tokens, effort, price)
+        self.region = resolve_region(region)
         self._rt = boto3.client(
             "bedrock-runtime",
-            region_name=region,
+            region_name=self.region,
             config=Config(
                 read_timeout=read_timeout,
                 connect_timeout=10,
@@ -202,15 +281,18 @@ class BedrockClient(Client):
 
     def ask(self, system: str, prompt: str, effort: str | None = None, cache: bool = False) -> str:
         req = self.request(system, prompt, effort, cache)
-        t = time.perf_counter()
-        r = self._rt.converse(**req)
-        secs = time.perf_counter() - t
+
+        def call():
+            t = time.perf_counter()
+            return self._rt.converse(**req), time.perf_counter() - t
+
+        r, secs = self._patiently(call)
         usage = r.get("usage", {})
         text = "".join(b.get("text", "") for b in r["output"]["message"]["content"])
         truncated = r.get("stopReason") == "max_tokens"
-        self.meter.add(usage.get("inputTokens", 0), usage.get("outputTokens", 0), secs, text,
-                       cached=usage.get("cacheReadInputTokens", 0) or 0,
-                       cache_write=usage.get("cacheWriteInputTokens", 0) or 0, truncated=truncated)
+        self._record(usage.get("inputTokens", 0), usage.get("outputTokens", 0), secs, text,
+                     cached=usage.get("cacheReadInputTokens", 0) or 0,
+                     cache_write=usage.get("cacheWriteInputTokens", 0) or 0, truncated=truncated)
         if not text.strip():
             budget = req["inferenceConfig"]["maxTokens"]
             raise EmptyAnswer(f"{self.model} stopReason={r.get('stopReason')} maxTokens={budget}")
@@ -258,19 +340,22 @@ class OpenAICompatClient(Client):
         req = urllib.request.Request(
             self._url, data=json.dumps(self.body(system, prompt, effort)).encode(), headers=headers
         )
-        t = time.perf_counter()
-        with urllib.request.urlopen(req, timeout=READ_TIMEOUT_S) as resp:  # noqa: S310 - user-chosen endpoint
-            r = json.load(resp)
-        secs = time.perf_counter() - t
+
+        def call():
+            t = time.perf_counter()
+            with urllib.request.urlopen(req, timeout=READ_TIMEOUT_S) as resp:  # noqa: S310 - user-chosen endpoint
+                return json.load(resp), time.perf_counter() - t
+
+        r, secs = self._patiently(call)
         usage = r.get("usage", {}) or {}
         details = usage.get("completion_tokens_details") or {}
         prompt_details = usage.get("prompt_tokens_details") or {}
         choice = r["choices"][0]
         text = (choice["message"].get("content") or "").strip()
         cached = prompt_details.get("cached_tokens", 0) or 0  # included in prompt_tokens here
-        self.meter.add(usage.get("prompt_tokens", 0) - cached, usage.get("completion_tokens", 0), secs, text,
-                       reasoning=details.get("reasoning_tokens"), cached=cached,
-                       truncated=choice.get("finish_reason") == "length")
+        self._record(usage.get("prompt_tokens", 0) - cached, usage.get("completion_tokens", 0), secs, text,
+                     reasoning=details.get("reasoning_tokens"), cached=cached,
+                     truncated=choice.get("finish_reason") == "length")
         if not text:
             raise EmptyAnswer(f"{self.model} finish_reason={choice.get('finish_reason')}")
         return text

@@ -42,7 +42,7 @@ cedar-parity estimate       # what a model run will cost and how long it will ta
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (42 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (57 offline tests).
 
 ## AI engineering skills, one command each
 
@@ -53,7 +53,7 @@ For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest
 | Model selection | Same task and answer key for any Bedrock or OpenAI-compatible model, compared on cost per correct policy | `cedar-parity draft --model …` |
 | Inference-time compute | Effort ladders and sweeps: what each reasoning level buys, and what it costs in money, time and quota | `cedar-parity sweep` |
 | Cost and latency engineering | Projections before spending, prompt caching, output budgets by effort, spend caps | `cedar-parity estimate` |
-| Reliability with reasoning models | Long read timeouts, adaptive retries, truncated answers treated as errors | [`models.py`](src/cedar_parity/models.py) |
+| Reliability with reasoning models | Long read timeouts, throttling pauses, resumable runs, truncated answers treated as errors | [`models.py`](src/cedar_parity/models.py) |
 | AI security: red teaming | 14 traps and differential fuzzing against real Cedar; why an allowlist beats a blocklist | `cedar-parity redteam --fuzz 2000` |
 | AI security: prompt injection | An instruction hidden in the code the model reads; the check catches a model that obeys it | `cedar-parity draft --inject` |
 | Agent runtime control | The model proposes tool calls, Cedar decides, and a denied call never runs | `cedar-parity agent-demo` |
@@ -65,6 +65,9 @@ Any Bedrock model, or any OpenAI-compatible endpoint (OpenRouter, LiteLLM, vLLM,
 
 ```bash
 pip install "cedar-parity[bedrock] @ git+https://github.com/pkanna000/cedar-parity"
+
+# AWS sign-in: `aws login` (console credentials), `aws sso login`, or keys from `aws configure`.
+# Region: --region, else AWS_REGION, else your AWS profile's region, else us-east-1.
 
 # Stage 1, governed: the model writes Cedar, your existing code checks it.
 # The effort ladder pays for max reasoning only if the medium-effort draft fails.
@@ -81,8 +84,14 @@ cedar-parity draft --model us.amazon.ergo-1.0 --effort medium,max --repairs 2 --
 cedar-parity decide --model us.amazon.ergo-1.0 --effort low --concurrency 8 --cache --max-cost 5
 
 # The steelman: the same at max effort. Fewer calls in flight, because Bedrock reserves
-# quota per call, and a cap that fits a full run (about $9 at 15,000 output tokens a call).
+# quota per call (use --concurrency 1 on a new AWS account), and a cap that fits a full run
+# (about $9 at 15,000 output tokens a call).
 cedar-parity decide --model us.amazon.ergo-1.0 --effort max --concurrency 4 --cache --max-cost 20
+
+# Every answer is saved as it arrives, in results/decide-*.answers.jsonl. If Bedrock keeps
+# throttling or the run stops for any reason, run the same command again with --resume:
+cedar-parity decide --model us.amazon.ergo-1.0 --effort max --concurrency 1 --cache --max-cost 20 \
+  --resume results/decide-us.amazon.ergo-1.0-20261208-071500.answers.jsonl
 
 # Is max effort worth it? One run per level, tabulated.
 cedar-parity sweep --model us.amazon.ergo-1.0 --experiment draft --efforts low,medium,high,xhigh,max
@@ -133,6 +142,11 @@ costs money and, more importantly, time:
   first token, a 15,000-token answer takes ~110 s. Anything over 60 s would hit boto3's
   default read timeout, and boto3 would then retry the same request. This tool sets a
   900 s read timeout and adaptive retries so long answers finish once.
+- **Throttling pauses the run instead of ending it.** When Bedrock answers
+  `ThrottlingException` or a similar overload error after boto3's own quick retries, every
+  call of the run pauses together, for 15 s, then 30, 60, 120, 240 and 300 s (about 13
+  minutes in all). If Bedrock still refuses, `decide` stops asking, keeps every answer it
+  has, marks the result `"complete": false` and prints the `--resume` command.
 - **Quota is reserved up front.** Bedrock deducts the input plus the full `maxTokens`
   from your tokens-per-minute quota when each request starts, then settles at what was
   used. The budget therefore scales with effort (8K for `low` up to 64K for `max`)

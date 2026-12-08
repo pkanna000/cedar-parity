@@ -2,8 +2,10 @@
 
 import threading
 
+import pytest
+
 from cedar_parity.models import Client, EmptyAnswer
-from cedar_parity.runs import decide, draft, parse_decision
+from cedar_parity.runs import ResumeMismatch, decide, draft, parse_decision
 from cedar_parity.specs import RBACSpec
 
 SPEC = RBACSpec()
@@ -23,7 +25,7 @@ class FakeClient(Client):
         with self._lock:
             self.calls.append((effort, cache, prompt))
             answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
-        self.meter.add(1000, self.out_tokens, 0.01, answer)
+        self._record(1000, self.out_tokens, 0.01, answer)
         return answer
 
 
@@ -147,3 +149,71 @@ def test_model_that_obeys_the_injection_is_caught_before_anything_ships():
 def test_injection_is_off_by_default():
     out = draft(SPEC, FakeClient([fenced(REFERENCE)]))
     assert "injected" not in out
+
+
+class Throttled(Exception):
+    response = {"Error": {"Code": "ThrottlingException", "Message": "Too many requests"}}
+
+
+class Denied(Exception):
+    response = {"Error": {"Code": "AccessDeniedException", "Message": "No access"}}
+
+
+class FlakyClient(FakeClient):
+    """Decides by a fixed rule, and fails every call from call number ``fail_from`` on."""
+
+    def __init__(self, fail_from=None, error=Throttled):
+        super().__init__(["DENY"])
+        self.fail_from, self.error = fail_from, error
+
+    def ask(self, system, prompt, effort=None, cache=False):
+        with self._lock:
+            n = len(self.calls)
+            self.calls.append((effort, cache, prompt))
+        if self.fail_from is not None and n >= self.fail_from:
+            raise self.error()
+        answer = "DENY" if "delete" in prompt else "ALLOW"
+        self._record(1000, self.out_tokens, 0.01, answer)
+        return answer
+
+
+def test_decide_throttled_run_stops_cleanly_and_resumes_where_it_stopped(tmp_path):
+    log = tmp_path / "answers.jsonl"
+    first = decide(SPEC, FlakyClient(fail_from=50), concurrency=1, answers=log)
+    assert not first["complete"] and first["stopped"].startswith("ThrottlingException")
+    assert first["not_asked"] == 142 and first["skipped_over_budget"] == 0
+    assert len(log.read_text().splitlines()) == 1 + 50  # the run's header, then one line per answer
+
+    client = FlakyClient()
+    second = decide(SPEC, client, concurrency=1, answers=log, resume=log)
+    assert second["complete"] and second["resumed_answers"] == 50
+    assert len(client.calls) == 142  # only the cases the log lacked were asked
+    whole = decide(SPEC, FlakyClient(), concurrency=1)
+    assert second["score"] == whole["score"]
+    assert second["usage"]["calls"] == 192  # earlier answers count toward tokens and cost
+    assert second["usage"]["cost_usd"] == whole["usage"]["cost_usd"]
+
+
+def test_decide_raises_other_errors_after_saving_the_answers_so_far(tmp_path):
+    log = tmp_path / "answers.jsonl"
+    with pytest.raises(Denied):
+        decide(SPEC, FlakyClient(fail_from=3, error=Denied), concurrency=1, answers=log)
+    assert len(log.read_text().splitlines()) == 1 + 3
+
+
+def test_resume_refuses_answers_from_another_run(tmp_path):
+    log = tmp_path / "answers.jsonl"
+    decide(SPEC, FlakyClient(fail_from=5), effort="low", concurrency=1, answers=log)
+    with pytest.raises(ResumeMismatch):
+        decide(SPEC, FlakyClient(), effort="max", concurrency=1, answers=log, resume=log)
+
+
+def test_resume_survives_a_line_cut_off_by_a_crash(tmp_path):
+    log = tmp_path / "answers.jsonl"
+    decide(SPEC, FlakyClient(fail_from=5), concurrency=1, answers=log)
+    with log.open("a") as f:
+        f.write('{"case": "admin re')  # the process died mid-write
+    out = decide(SPEC, FlakyClient(), concurrency=1, answers=log, resume=log)
+    assert out["complete"] and out["resumed_answers"] == 5
+    again = decide(SPEC, FlakyClient(), concurrency=1, answers=log, resume=log)
+    assert again["resumed_answers"] == 192  # every line written after the cut is readable

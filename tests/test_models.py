@@ -106,3 +106,81 @@ def test_other_openai_compatible_hosts_get_reasoning_effort():
     assert seen["body"]["reasoning_effort"] == "max"
     assert seen["body"]["max_completion_tokens"] == MAX_TOKENS_BY_EFFORT["max"]
     assert seen["headers"]["Authorization"] == "Bearer local"
+
+
+@pytest.fixture
+def aws_config(monkeypatch, tmp_path):
+    """An empty AWS setup: no region in the environment, a config file the test controls."""
+    for var in ("AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PROFILE"):
+        monkeypatch.delenv(var, raising=False)
+    config = tmp_path / "config"
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(config))
+    return config
+
+
+def region_used(region=None):
+    with patch("boto3.client") as factory:
+        BedrockClient("us.amazon.ergo-1.0", region)
+    return factory.call_args.kwargs["region_name"]
+
+
+def test_region_falls_back_to_us_east_1(aws_config):
+    assert region_used() == "us-east-1"
+
+
+def test_region_comes_from_the_aws_profile(aws_config):
+    aws_config.write_text("[default]\nregion = us-east-2\n")  # what `aws login` and `aws configure` write
+    assert region_used() == "us-east-2"
+
+
+def test_aws_region_env_wins_over_the_profile(aws_config, monkeypatch):
+    aws_config.write_text("[default]\nregion = us-east-2\n")
+    monkeypatch.setenv("AWS_REGION", "us-west-2")  # boto3 alone would ignore it
+    assert region_used() == "us-west-2"
+
+
+def test_region_flag_wins_over_everything(aws_config, monkeypatch):
+    monkeypatch.setenv("AWS_REGION", "us-west-2")
+    assert region_used("eu-west-1") == "eu-west-1"
+
+
+def throttling():
+    from botocore.exceptions import ClientError
+
+    return ClientError({"Error": {"Code": "ThrottlingException", "Message": "Too many requests"}}, "Converse")
+
+
+def test_bedrock_pauses_through_throttling_then_answers():
+    client, _ = bedrock()
+    pauses = []
+    client._sleep = pauses.append
+    client.throttle_waits = (15, 30)
+    client._rt.converse.side_effect = [throttling(), throttling(), ERGO_REPLY]
+    assert client.ask("system", "prompt", effort="max") == "DENY"
+    assert client._rt.converse.call_count == 3
+    assert client.meter.calls == 1 and client.meter.throttled == 2
+    assert len(pauses) == 2 and 12 <= pauses[0] <= 18 and pauses[1] > pauses[0]  # longer each time
+
+
+def test_bedrock_gives_up_after_the_last_pause():
+    from botocore.exceptions import ClientError
+
+    client, _ = bedrock()
+    client._sleep = lambda s: None
+    client.throttle_waits = (1, 2)
+    client._rt.converse.side_effect = throttling()
+    with pytest.raises(ClientError):
+        client.ask("system", "prompt")
+    assert client._rt.converse.call_count == 3
+
+
+def test_bedrock_does_not_retry_a_bad_request():
+    from botocore.exceptions import ClientError
+
+    client, _ = bedrock()
+    client._sleep = lambda s: pytest.fail("a refused request is not worth waiting for")
+    client._rt.converse.side_effect = ClientError(
+        {"Error": {"Code": "AccessDeniedException", "Message": "No access"}}, "Converse")
+    with pytest.raises(ClientError):
+        client.ask("system", "prompt")
+    assert client._rt.converse.call_count == 1
