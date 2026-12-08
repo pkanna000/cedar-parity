@@ -1,0 +1,40 @@
+{
+ "experiment": "decide",
+ "spec": "rbac",
+ "effort": "max",
+ "complete": true,
+ "score": {
+  "cases": 192,
+  "correct": 192,
+  "accuracy": 1.0,
+  "false_permits": 0,
+  "false_denies": 0,
+  "no_decision": 0,
+  "mismatches": []
+ },
+ "no_answer": 0,
+ "not_asked": 0,
+ "skipped_over_budget": 0,
+ "stopped": null,
+ "resumed_answers": 0,
+ "answers_file": "results/decide-us.amazon.ergo-1.0-20261208-072201.answers.jsonl",
+ "usage": {
+  "model": "us.amazon.ergo-1.0",
+  "calls": 192,
+  "input_tokens": 192216,
+  "cached_input_tokens": 0,
+  "cache_write_tokens": 0,
+  "output_tokens": 24499,
+  "reasoning_tokens": 24307,
+  "reasoning_tokens_estimated": true,
+  "output_tokens_per_call": 128,
+  "seconds_p50": 1.68,
+  "seconds_p95": 5.39,
+  "seconds_sum": 507.4,
+  "empty_answers": 0,
+  "truncated": 0,
+  "throttled_waits": 0,
+  "cost_usd": 0.2923
+ },
+ "region": "us-east-2"
+}

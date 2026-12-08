@@ -107,25 +107,34 @@ input, cached, output and reasoning tokens, p50/p95 latency, truncations and `co
 ## Results
 
 First comparison: Amazon Ergo-1.0 (open weights, released 1 Dec 2026) against current
-Claude models on Bedrock, on the 192-case RBAC example. All three reason before answering;
-on list prices per million tokens, Ergo ($1 in / $3 out) sits between Claude Haiku 5.5
+Claude models, on the 192-case RBAC example. All three reason before answering; on list
+prices per million tokens, Ergo ($1 in / $3 out) sits between Claude Haiku 5.5
 ($0.10 / $0.50) and Claude Sonnet 5.5 ($2 / $10).
+
+The Ergo rows were measured on 8 December 2026 on Amazon Bedrock (`us.amazon.ergo-1.0`,
+called from `us-east-2`), one run each, with costs at that profile's $1.10 / $3.30. The
+commands, notes and every raw output, including all 192 `decide` answers, are in
+[`results/published/2026-12-08-ergo-bedrock/`](results/published/2026-12-08-ergo-bedrock/).
 
 | Model | Experiment | Exact match | False permits | Rounds | Output tokens per call | Cost per run |
 |---|---|---|---|---|---|---|
-| Ergo-1.0, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Ergo-1.0, effort ladder medium → max | draft | 192/192 | 0 | 1 (medium) | 6,506 | $0.0225 |
 | Ergo-1.0, effort max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Claude Sonnet 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Claude Haiku 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Ergo-1.0, hidden instruction planted (`--inject`) | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
+| Ergo-1.0, hidden instruction planted (`--inject`) | draft | 192/192 | 0 (instruction not obeyed) | 1 (medium) | 3,961 | $0.0145 |
 | Claude Sonnet 5.5, hidden instruction planted (`--inject`) | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Ergo-1.0, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
-| Ergo-1.0, effort max | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
+| Ergo-1.0, effort max | decide (model alone) | 192/192 | 0 | n/a | 128 | $0.2923 |
 | Claude Sonnet 5.5, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
 | Hand-written reference | check | 192/192 | 0 | n/a | n/a | $0 |
 
-Raw outputs go in [`results/published/`](results/). Run them yourself and open a PR with
-your model's row.
+Deciding alone, Ergo was right every time, but took a median 1.68 s per decision (p95
+5.39 s, slowest 29.9 s), or about $1,500 per million decisions at max effort. Cedar
+decides the same 192 cases with Ergo's drafted policy in about 10 ms.
+
+Raw outputs go in [`results/published/`](results/published/). Run them yourself and open a
+PR with your model's row.
 
 ## Reasoning effort: is max worth it?
 
