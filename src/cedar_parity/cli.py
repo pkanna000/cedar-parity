@@ -3,7 +3,7 @@
   cedar-parity check    [POLICY]                       score a .cedar file (default: the reference)
   cedar-parity draft    --model M [--effort medium,max]  a model writes Cedar, the existing code checks it
   cedar-parity decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
-                      [--resume ANSWERS]               ... continuing a stopped run
+                        [--resume ANSWERS]               ... continuing a stopped run
   cedar-parity sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
   cedar-parity estimate --model M                         projected cost and time before you spend
   cedar-parity redteam  [--evaluator naive|guarded] [--fuzz N]   differential test against real Cedar
