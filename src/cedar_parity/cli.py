@@ -170,7 +170,9 @@ def _known_error(exc: Exception, args) -> str | None:
     name = type(exc).__name__
     if name == "MissingDependencyException":
         return f"{exc} The bedrock extra includes it: {INSTALL}"
-    if "Credential" in name or "Token" in name or name == "ProfileNotFound":
+    if name == "NoRegionError":
+        return "no AWS region is set. Pass --region, or run `aws configure set region us-east-2` (your region)."
+    if name.startswith("Login") or "Credential" in name or "Token" in name or name == "ProfileNotFound":
         return f"{exc}. Sign in with `aws login` (or `aws sso login`, or `aws configure`) and run it again."
     return f"{name}: {exc}"
 
@@ -187,9 +189,11 @@ def _model_run(args, spec, runs) -> tuple[dict, bool]:
         if not out["complete"]:
             n, total = out["score"]["cases"], out["score"]["cases"] + out["not_asked"]
             if out["stopped"]:
+                fix = ("Sign in again with `aws login`, then run" if out["stopped_by"] == "sign-in"
+                       else "To finish it, run")
+                lower = " and a lower --concurrency" if out["stopped_by"] == "throttling" else ""
                 print(f"warning: the run stopped after {n} of {total} cases ({out['stopped']}). Every answer so far"
-                      f" is saved. To finish it, run the same command with --resume {args.answers}"
-                      " and a lower --concurrency.", file=sys.stderr)
+                      f" is saved. {fix} the same command with --resume {args.answers}{lower}.", file=sys.stderr)
             else:
                 print(f"warning: --max-cost stopped the run after {n} of {total} cases; the score covers only that"
                       f" random sample. To finish it, run the same command with --resume {args.answers}"

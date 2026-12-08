@@ -3,7 +3,8 @@
 import json
 from unittest.mock import patch
 
-from botocore.exceptions import ClientError, NoCredentialsError
+import boto3
+from botocore.exceptions import ClientError, LoginRefreshRequired, NoCredentialsError
 
 from cedar_parity import cli
 from cedar_parity.models import BedrockClient
@@ -14,7 +15,7 @@ DRAFT = ["draft", "--model", "us.amazon.ergo-1.0", "--region", "us-east-2", "--r
 
 def run(tmp_path, answer=None, error=None):
     ask = {"side_effect": error} if error else {"return_value": answer}
-    with patch("boto3.client"), patch.object(BedrockClient, "ask", **ask):
+    with patch.object(boto3.session.Session, "client"), patch.object(BedrockClient, "ask", **ask):
         return cli.main(["--results", str(tmp_path), *DRAFT])
 
 
@@ -44,10 +45,22 @@ def test_the_result_records_the_region(tmp_path, capsys):
 
 def test_a_throttled_decide_run_says_how_to_resume(tmp_path, capsys):
     throttled = ClientError({"Error": {"Code": "ThrottlingException", "Message": "Too many requests"}}, "Converse")
-    with patch("boto3.client"), patch.object(BedrockClient, "ask", side_effect=throttled):
+    with patch.object(boto3.session.Session, "client"), patch.object(BedrockClient, "ask", side_effect=throttled):
         code = cli.main(["--results", str(tmp_path), "decide", "--model", "us.amazon.ergo-1.0",
                          "--region", "us-east-2", "--concurrency", "1"])
     err = capsys.readouterr().err
     assert code == 1
     log = next(tmp_path.glob("decide-*.answers.jsonl"))
     assert f"--resume {log}" in err
+
+
+def test_an_expired_sign_in_stops_decide_cleanly_and_says_how_to_resume(tmp_path, capsys):
+    with patch.object(boto3.session.Session, "client"), \
+            patch.object(BedrockClient, "ask", side_effect=LoginRefreshRequired()):
+        code = cli.main(["--results", str(tmp_path), "decide", "--model", "us.amazon.ergo-1.0",
+                         "--region", "us-east-2", "--concurrency", "1"])
+    err = capsys.readouterr().err
+    assert code == 1
+    assert "aws login" in err and "--resume" in err
+    saved = json.loads(next(tmp_path.glob("decide-*[0-9].json")).read_text())
+    assert saved["stopped_by"] == "sign-in" and not saved["complete"]

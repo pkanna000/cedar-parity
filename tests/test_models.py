@@ -4,6 +4,7 @@ import io
 import json
 from unittest.mock import MagicMock, patch
 
+import boto3
 import pytest
 
 from cedar_parity.models import MAX_TOKENS_BY_EFFORT, BedrockClient, OpenAICompatClient
@@ -16,7 +17,7 @@ ERGO_REPLY = {
 
 
 def bedrock(model="us.amazon.ergo-1.0", **kw):
-    with patch("boto3.client") as factory:
+    with patch.object(boto3.session.Session, "client") as factory:
         factory.return_value = MagicMock()
         client = BedrockClient(model, "us-east-1", **kw)
         config = factory.call_args.kwargs["config"]
@@ -119,9 +120,10 @@ def aws_config(monkeypatch, tmp_path):
 
 
 def region_used(region=None):
-    with patch("boto3.client") as factory:
-        BedrockClient("us.amazon.ergo-1.0", region)
-    return factory.call_args.kwargs["region_name"]
+    with patch.object(boto3.session.Session, "client"):
+        client = BedrockClient("us.amazon.ergo-1.0", region)
+    assert client._session.region_name == client.region  # the session carries it, not only the client
+    return client.region
 
 
 def test_region_falls_back_to_us_east_1(aws_config):
@@ -142,6 +144,20 @@ def test_aws_region_env_wins_over_the_profile(aws_config, monkeypatch):
 def test_region_flag_wins_over_everything(aws_config, monkeypatch):
     monkeypatch.setenv("AWS_REGION", "us-west-2")
     assert region_used("eu-west-1") == "eu-west-1"
+
+
+def test_aws_login_refresh_finds_the_region(aws_config):
+    """`aws login` credentials refresh mid-run through a sign-in client built from the session.
+
+    With the region only on the Bedrock client, a profile without a region made that refresh
+    fail with NoRegionError about 15 minutes into a run.
+    """
+    from botocore import UNSIGNED
+    from botocore.config import Config
+
+    client = BedrockClient("us.amazon.ergo-1.0", "us-east-2")  # no region in the environment or profile
+    signin = client._session._session.create_client("signin", config=Config(signature_version=UNSIGNED))
+    assert signin.meta.region_name == "us-east-2"
 
 
 def throttling():
