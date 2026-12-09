@@ -2,53 +2,66 @@
  "cases": 192,
  "runs": 200,
  "rounds": 3,
+ "policy": "the reference policy, unless a timing names Ergo's draft",
  "per_decision_ms": {
-  "batched": 0.048,
-  "one_call_each": 0.2705
+  "batched": 0.0499,
+  "one_call_each": 0.3446,
+  "batched_ergo_draft": 0.0469
  },
  "timings": {
   "check: schema validation, 192 Cedar decisions and 192 answers from the code": {
-   "median_ms": 11.133,
-   "p95_ms": 12.139,
-   "min_ms": 10.091,
-   "max_ms": 17.045,
+   "median_ms": 12.238,
+   "p95_ms": 18.022,
+   "min_ms": 10.029,
+   "max_ms": 28.017,
    "round_medians_ms": [
-    11.141,
-    11.121,
-    11.126
+    11.465,
+    11.607,
+    15.791
    ]
   },
   "192 Cedar decisions, batched (one parse)": {
-   "median_ms": 9.207,
-   "p95_ms": 10.594,
-   "min_ms": 8.463,
-   "max_ms": 16.559,
+   "median_ms": 9.572,
+   "p95_ms": 14.71,
+   "min_ms": 8.233,
+   "max_ms": 21.145,
    "round_medians_ms": [
-    9.227,
-    8.924,
-    9.482
+    9.857,
+    9.567,
+    9.459
    ]
   },
   "192 Cedar decisions, one call each": {
-   "median_ms": 51.928,
-   "p95_ms": 68.731,
-   "min_ms": 47.096,
-   "max_ms": 101.364,
+   "median_ms": 66.166,
+   "p95_ms": 114.999,
+   "min_ms": 46.552,
+   "max_ms": 124.036,
    "round_medians_ms": [
-    51.464,
-    51.884,
-    52.263
+    74.98,
+    64.598,
+    59.615
+   ]
+  },
+  "192 Cedar decisions, batched, with Ergo's draft (ergo-draft.cedar)": {
+   "median_ms": 9.011,
+   "p95_ms": 13.439,
+   "min_ms": 8.28,
+   "max_ms": 18.952,
+   "round_medians_ms": [
+    8.777,
+    9.048,
+    9.19
    ]
   },
   "192 answers from the code (the Python engine)": {
-   "median_ms": 0.354,
-   "p95_ms": 0.498,
-   "min_ms": 0.329,
-   "max_ms": 0.641,
+   "median_ms": 0.353,
+   "p95_ms": 0.446,
+   "min_ms": 0.312,
+   "max_ms": 28.286,
    "round_medians_ms": [
-    0.354,
-    0.354,
-    0.353
+    0.382,
+    0.348,
+    0.345
    ]
   }
  },

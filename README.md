@@ -37,7 +37,7 @@ flowchart LR
 ```bash
 pip install "cedar-parity @ git+https://github.com/pkanna000/cedar-parity"
 
-cedar-parity check          # reference Cedar port vs the Python engine: 192/192 in ~11 ms
+cedar-parity check          # reference Cedar port vs the Python engine: 192/192 in ~12 ms
 cedar-parity redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 9 of 14 fail open
 cedar-parity redteam --evaluator guarded --fuzz 2000   # the fix: 0 fail open, plus 8,000 random checks
 cedar-parity estimate       # what a model run will cost and how long it will take
@@ -341,16 +341,17 @@ to watch are `fail_open` and `wrong_answers`, which should both be 0.
 
 | Step | Time |
 |---|---|
-| `check`: schema validation + 192 Cedar decisions + the existing code's 192 answers | ~11 ms |
-| 192 Cedar decisions, batched (one parse) | ~9 ms (0.05 ms each), about 5.6x faster than one call per case (~52 ms) |
+| `check`: schema validation + 192 Cedar decisions + the existing code's 192 answers | ~12 ms |
+| 192 Cedar decisions, batched (one parse), with the reference or Ergo's draft | ~10 ms (0.05 ms each) |
+| 192 Cedar decisions, one call each (the policy parsed every time) | ~65 ms (about 0.3 ms each) |
 | 192 decisions by the existing code (the Python engine) | ~0.35 ms |
 | `redteam --fuzz 2000`: 8,000 random decisions, each checked against Cedar | ~0.6 s |
 | A model call | seconds to minutes: see above |
 
 Medians of 3 rounds of 200 runs on a 4-CPU Linux cloud VM, Python 3.13, cedarpy 4.12.2
-([raw](results/published/2026-12-09-offline-checks/cedar-timing.json)); other runs on such VMs
-gave medians of about 9 to 16 ms for the batch. `python scripts/time_cedar.py` times it on your machine.
-The model is the only slow part,
+([raw](results/published/2026-12-09-offline-checks/cedar-timing.json)). On a shared VM a
+median can differ by up to 2x between runs (other runs gave 8.6 to 16 ms for the batch);
+`python scripts/time_cedar.py` times them on your machine. The model is the only slow part,
 so `decide` runs calls in parallel (`--concurrency`, default 8) and keeps the policy text
 as an identical prefix on every call so providers can serve it from cache (`--cache`).
 Bedrock caches a prefix only from the model's minimum (1,024 tokens for Ergo). This example's

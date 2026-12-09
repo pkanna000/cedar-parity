@@ -67,19 +67,21 @@ gets automatically leaves the reference and `ergo-draft` right and makes only
 
 ## Cedar timing
 
-Medians of 3 rounds of 200 runs, in one process, with no network call:
+Medians of 3 rounds of 200 runs, in one process, with no network call. The reference policy,
+except where a row names Ergo's draft:
 
 | Step | Median | Per decision |
 |---|---|---|
-| `check`: schema validation, 192 Cedar decisions, 192 answers from the code | 11.1 ms | |
-| 192 Cedar decisions, batched (the policy parsed once) | 9.2 ms | 0.048 ms |
-| 192 Cedar decisions, one call each | 51.9 ms | 0.27 ms |
+| `check`: schema validation, 192 Cedar decisions, 192 answers from the code | 12.2 ms | |
+| 192 Cedar decisions, batched (the policy parsed once) | 9.6 ms | 0.050 ms |
+| 192 Cedar decisions, batched, with `ergo-draft.cedar` | 9.0 ms | 0.047 ms |
+| 192 Cedar decisions, one call each (the policy parsed every time) | 66.2 ms | 0.34 ms |
 | 192 answers from the code (the Python engine) | 0.35 ms | |
 
-On shared cloud VMs the batch median has moved between about 9 and 16 ms from one run to the
-next; `min_ms` and the per-round medians in the file show the spread. The Ergo calls were
-timed on a different machine, a Mac, network included; to compare like with like, run
-`python scripts/time_cedar.py` there.
+On a shared cloud VM a median can differ by up to 2x between runs: other runs gave 8.6 to
+16 ms batched and 52 to 85 ms one call each. `min_ms` and the per-round medians in the file
+show the spread within this run. The Ergo calls were timed on a different machine, a Mac, network included; to
+compare like with like, run `python scripts/time_cedar.py` there.
 
 ## What these do not show
 
