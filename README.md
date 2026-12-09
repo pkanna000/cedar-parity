@@ -57,6 +57,7 @@ For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest
 | AI security: red teaming | 14 traps and differential fuzzing against real Cedar; why an allowlist beats a blocklist | `cedar-parity redteam --fuzz 2000` |
 | AI security: prompt injection | An instruction hidden in the code the model reads; the check catches a model that obeys it | `cedar-parity draft --inject` |
 | Agent runtime control | The model proposes tool calls, Cedar decides, and a denied call never runs | `cedar-parity agent-demo` |
+| Threat modeling | What each defence stops, what is out of scope, and the test behind each claim | [Threat model](#threat-model) |
 | Human oversight | The blind spot equivalence testing cannot see, and why review stays in the loop | [Finding 3](#what-it-already-found-before-any-model-was-called) |
 
 ## Run it with a model
@@ -306,6 +307,25 @@ to watch are `fail_open` and `wrong_answers`, which should both be 0.
 Measured on a small Linux VM with cedarpy 4.12.2. The model is the only slow part,
 so `decide` runs calls in parallel (`--concurrency`, default 8) and keeps the policy text
 as an identical prefix on every call so providers can serve it from cache (`--cache`).
+
+## Threat model
+
+What cedar-parity defends against, and where each claim is tested:
+
+| Threat | What stops it | Tested in |
+|---|---|---|
+| A drafted policy permits what your code denies, or denies what it permits | Every draft is replayed through real Cedar against the code on every case, and one mismatch fails it | [`test_check.py`](tests/test_check.py) |
+| An instruction hidden in the code tells the model to add a permit | The check runs the code, not its comments, so an obeyed instruction shows up as a false permit | [`test_runs.py`](tests/test_runs.py) |
+| A "Cedar-compatible" evaluator fails open | The red team compares it with real Cedar on 14 traps and on random policies | [`test_check.py`](tests/test_check.py) |
+| An agent is talked into a tool call its role does not allow | Cedar decides before the call runs, and anything Cedar cannot decide is a deny | [`test_guard.py`](tests/test_guard.py) |
+| The code changes and the policy does not | The RBAC cases are read from the code, so new roles, actions, kinds and scopes become cases | [`test_evolution.py`](tests/test_evolution.py) |
+| A policy reads a user's id as their role | `--example rbac-users` gives users ids that say nothing about their roles | [`test_evolution.py`](tests/test_evolution.py) |
+| A run reports more than happened | A missing or unclear answer counts as wrong, never as a deny; a stopped run is marked incomplete; an effort level a model would drop silently is refused | [`test_runs.py`](tests/test_runs.py), [`test_models.py`](tests/test_models.py) |
+
+Out of scope: behaviour no case exercises (see Limitations); the policy store, schema,
+entity data and request context at runtime, which your deployment must protect and audit;
+and a compromised model provider or machine. To report a vulnerability, see
+[SECURITY.md](SECURITY.md).
 
 ## Limitations
 
