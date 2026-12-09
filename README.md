@@ -42,7 +42,7 @@ cedar-parity estimate       # what a model run will cost and how long it will ta
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (77 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (83 offline tests).
 
 ## AI engineering skills, one command each
 
@@ -81,12 +81,13 @@ cedar-parity draft --model global.anthropic.claude-haiku-5-5 --effort medium,max
 cedar-parity draft --model us.amazon.ergo-1.0 --effort medium,max --repairs 2 --inject
 
 # Stage 0, naive: the model decides every request itself, no Cedar. 8 calls in parallel,
-# shared policy prefix cached, hard stop at $5.
+# the shared policy prefix marked for caching, hard stop at $5. (Bedrock caches it only from
+# the model's minimum, 1,024 tokens for Ergo; this example's is shorter, so here it saves nothing.)
 cedar-parity decide --model us.amazon.ergo-1.0 --effort low --concurrency 8 --cache --max-cost 5
 
 # The steelman: the same at max effort. Fewer calls in flight, because Bedrock reserves
 # quota per call (use --concurrency 1 on a new AWS account), and a cap that fits a full run
-# (about $9 at 15,000 output tokens a call).
+# even at 15,000 output tokens a call (about $9; the published run averaged 128 and cost $0.29).
 cedar-parity decide --model us.amazon.ergo-1.0 --effort max --concurrency 4 --cache --max-cost 20
 
 # Every answer is saved as it arrives, in results/decide-*.answers.jsonl. If Bedrock keeps
@@ -104,6 +105,10 @@ cedar-parity draft --provider openai --model amazon/ergo-1.0 --effort medium
 
 Each run writes JSON to `results/`: accuracy, **false permits**, false denies, repair rounds,
 input, cached, output and reasoning tokens, p50/p95 latency, truncations and `cost_usd`.
+It also records what is needed to compare or repeat the run: the cedar-parity version, model,
+region, effort, output budget and `--cache` setting, a SHA-256 of the exact prompt and of the
+cases, and for each call Bedrock's own latency and how many times boto3 re-sent it. To measure
+how much results vary, run the same command several times; each run writes its own file.
 
 ## Results
 
@@ -307,6 +312,8 @@ to watch are `fail_open` and `wrong_answers`, which should both be 0.
 Measured on a small Linux VM with cedarpy 4.12.2. The model is the only slow part,
 so `decide` runs calls in parallel (`--concurrency`, default 8) and keeps the policy text
 as an identical prefix on every call so providers can serve it from cache (`--cache`).
+Bedrock caches a prefix only from the model's minimum (1,024 tokens for Ergo). This example's
+policy is shorter, so the published run cached nothing, and a result says so when that happens.
 
 ## Threat model
 

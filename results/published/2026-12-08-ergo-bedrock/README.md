@@ -40,7 +40,18 @@ Both report 192/192 with 0 false permits.
   divided by four. Input, output and cache counts are as Bedrock reported them.
 - **Caching.** Bedrock reported 1,029 cache-write tokens on the `--inject` draft, which did
   not pass `--cache`; they are priced as cache writes. The `decide` run passed `--cache`, and
-  Bedrock reported no cached tokens.
+  Bedrock reported no cached tokens. That is expected: Bedrock caches an Ergo prompt prefix
+  only from 1,024 tokens ([prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html)),
+  and each `decide` prompt was about 1,000 tokens in all, so every decision paid the full
+  input price. The draft's write is most likely Bedrock's implicit caching, which the
+  [Ergo model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html)
+  lists; that prompt was 1,033 tokens.
+- **Latency.** Times are wall time on the Mac that ran them, network included. The slow
+  calls did not think longer: the three slowest (21.8, 24.4 and 29.9 s) returned 71, 64 and
+  127 output tokens, and across all 192 calls time does not track output length (correlation
+  -0.07). These versions recorded neither Bedrock's own latency nor how often boto3 re-sent
+  a call, so the tail cannot be split into time in Bedrock and retries. From 0.4.1, every
+  call records both.
 - **The answers file.** `answers_file` in the `decide` result names where the log was first
   written; it is the `.answers.jsonl` file in this folder. After a header line, each line
   holds one case: the decision, the answer text, its tokens and seconds.
@@ -49,7 +60,9 @@ Both report 192/192 with 0 false permits.
   region) and kept no answers. 0.3.1 fixed both.
 - **Cedar, for comparison** (not a Bedrock run): on a 4-vCPU x86 Linux container, Cedar
   (cedarpy 4.12.2) decides all 192 cases with `ergo-draft.cedar` in about 10 ms, the median
-  of 200 runs, or about 0.05 ms per decision.
+  of 200 runs, or about 0.05 ms per decision. That is one batch with the policy parsed once,
+  as an application would hold it, in the same process: no network call and no per-call fee.
+  One call per case, which parses the policy each time, takes about 0.3 ms per decision.
 
 ## Checked afterwards, 9 December 2026
 

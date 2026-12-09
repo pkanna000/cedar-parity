@@ -90,6 +90,15 @@ def is_reasoning(model: str) -> bool:
     return any(m in model for m in REASONING_MARKERS)
 
 
+def output_budget(model: str, effort: str | None, override: int | None = None) -> int:
+    """maxTokens for one call: by effort for reasoning models, at least 8,192 when overridden."""
+    # An effort level means reasoning, even from a model not in REASONING_MARKERS: give it room to think.
+    reasoning = is_reasoning(model) or bool(effort)
+    if override:
+        return max(override, 8192) if reasoning else override
+    return MAX_TOKENS_BY_EFFORT.get(effort, 16384) if reasoning else 4096
+
+
 def effort_not_sent(model: str) -> str:
     """Why an effort level cannot go to ``model`` on Bedrock, in one line."""
     return (f"cedar-parity does not know how {model} takes a reasoning effort on Bedrock, so the level would be"
@@ -128,12 +137,20 @@ class Meter:
     empty_answers: int = 0
     truncated: int = 0
     throttled: int = 0
+    retried_calls: int = 0  # calls boto3 had to send more than once (throttling, overload, timeouts)
+    retry_attempts: int = 0
     latencies: list[float] = field(default_factory=list)
+    server_latencies: list[float] = field(default_factory=list)  # as the provider reported it, seconds
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def add(self, inp: int, out: int, secs: float, answer: str, reasoning: int | None = None,
-            cached: int = 0, cache_write: int = 0, truncated: bool = False) -> None:
-        """Record one call. ``inp`` counts uncached input only; cache reads and writes are separate."""
+            cached: int = 0, cache_write: int = 0, truncated: bool = False, server_ms: float | None = None,
+            retries: int = 0) -> None:
+        """Record one call. ``inp`` counts uncached input only; cache reads and writes are separate.
+
+        ``secs`` is wall time on this machine, network included. ``server_ms`` is the provider's own
+        latency for the call, when it reports one, and ``retries`` how many times the SDK re-sent it.
+        """
         with self._lock:
             self.calls += 1
             self.input_tokens += inp
@@ -145,6 +162,10 @@ class Meter:
                 self.reasoning_estimated = True
             self.reasoning_tokens += reasoning
             self.latencies.append(secs)
+            if server_ms is not None:
+                self.server_latencies.append(server_ms / 1000)
+            self.retried_calls += int(retries > 0)
+            self.retry_attempts += retries
             self.empty_answers += int(not answer.strip())
             self.truncated += int(truncated)
 
@@ -164,6 +185,7 @@ class Meter:
     def summary(self) -> dict[str, Any]:
         with self._lock:
             lat = sorted(self.latencies)
+            server = sorted(self.server_latencies)
             return {
                 "model": self.model,
                 "calls": self.calls,
@@ -177,6 +199,10 @@ class Meter:
                 "seconds_p50": round(_pct(lat, 0.5), 2) if lat else None,
                 "seconds_p95": round(_pct(lat, 0.95), 2) if lat else None,
                 "seconds_sum": round(sum(lat), 1),
+                "server_seconds_p50": round(_pct(server, 0.5), 2) if server else None,
+                "server_seconds_p95": round(_pct(server, 0.95), 2) if server else None,
+                "retried_calls": self.retried_calls,
+                "retry_attempts": self.retry_attempts,
                 "empty_answers": self.empty_answers,
                 "truncated": self.truncated,
                 "throttled_waits": self.throttled,
@@ -206,12 +232,14 @@ class Client:
         return getattr(self._local, "last", None)
 
     def _record(self, inp: int, out: int, secs: float, text: str, reasoning: int | None = None,
-                cached: int = 0, cache_write: int = 0, truncated: bool = False) -> None:
+                cached: int = 0, cache_write: int = 0, truncated: bool = False, server_ms: float | None = None,
+                retries: int = 0, request_id: str | None = None) -> None:
         self.meter.add(inp, out, secs, text, reasoning=reasoning, cached=cached, cache_write=cache_write,
-                       truncated=truncated)
+                       truncated=truncated, server_ms=server_ms, retries=retries)
         self._local.last = {"input_tokens": inp, "output_tokens": out, "reasoning_tokens": reasoning,
                             "cached_input_tokens": cached, "cache_write_tokens": cache_write,
-                            "seconds": round(secs, 2), "truncated": truncated, "answer": text[:2000]}
+                            "seconds": round(secs, 2), "server_ms": server_ms, "retries": retries,
+                            "request_id": request_id, "truncated": truncated, "answer": text[:2000]}
 
     def _patiently(self, call):
         """Run ``call()``. On throttling or overload, pause every call of this client, then retry."""
@@ -236,11 +264,7 @@ class Client:
         raise AssertionError("unreachable")
 
     def budget(self, effort: str | None) -> int:
-        # An effort level means reasoning, even from a model not in REASONING_MARKERS: give it room to think.
-        reasoning = self.reasoning or bool(effort)
-        if self.max_tokens_override:
-            return max(self.max_tokens_override, 8192) if reasoning else self.max_tokens_override
-        return MAX_TOKENS_BY_EFFORT.get(effort, 16384) if reasoning else 4096
+        return output_budget(self.model, effort, self.max_tokens_override)
 
     def ask(self, system: str, prompt: str, effort: str | None = None, cache: bool = False) -> str:
         raise NotImplementedError
@@ -311,11 +335,14 @@ class BedrockClient(Client):
 
         r, secs = self._patiently(call)
         usage = r.get("usage", {})
+        meta = r.get("ResponseMetadata") or {}
         text = "".join(b.get("text", "") for b in r["output"]["message"]["content"])
         truncated = r.get("stopReason") == "max_tokens"
         self._record(usage.get("inputTokens", 0), usage.get("outputTokens", 0), secs, text,
                      cached=usage.get("cacheReadInputTokens", 0) or 0,
-                     cache_write=usage.get("cacheWriteInputTokens", 0) or 0, truncated=truncated)
+                     cache_write=usage.get("cacheWriteInputTokens", 0) or 0, truncated=truncated,
+                     server_ms=(r.get("metrics") or {}).get("latencyMs"), retries=meta.get("RetryAttempts") or 0,
+                     request_id=meta.get("RequestId"))
         if not text.strip():
             budget = req["inferenceConfig"]["maxTokens"]
             raise EmptyAnswer(f"{self.model} stopReason={r.get('stopReason')} maxTokens={budget}")

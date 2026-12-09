@@ -25,6 +25,26 @@ def bedrock(model="us.amazon.ergo-1.0", **kw):
     return client, config
 
 
+def test_bedrock_records_its_own_latency_and_retries_for_each_call():
+    client, _ = bedrock()
+    client._rt.converse.return_value = {**ERGO_REPLY, "metrics": {"latencyMs": 1234},
+                                        "ResponseMetadata": {"RequestId": "req-1", "RetryAttempts": 2}}
+    client.ask("sys", "prompt", effort="max")
+    last = client.last_call()
+    assert (last["server_ms"], last["retries"], last["request_id"]) == (1234, 2, "req-1")
+    usage = client.meter.summary()
+    assert usage["server_seconds_p50"] == 1.23
+    assert (usage["retried_calls"], usage["retry_attempts"]) == (1, 2)
+
+
+def test_a_reply_without_latency_records_none_rather_than_a_guess():
+    client, _ = bedrock()
+    client.ask("sys", "prompt", effort="max")
+    assert client.last_call()["server_ms"] is None
+    assert client.meter.summary()["server_seconds_p50"] is None
+    assert client.meter.summary()["retried_calls"] == 0
+
+
 def test_bedrock_effort_uses_the_field_ergo_reads():
     client, _ = bedrock()
     client.ask("sys", "prompt", effort="max")

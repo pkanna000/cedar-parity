@@ -15,15 +15,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
+from importlib import metadata
 from pathlib import Path
 
+from . import __version__
 from .core import check
-from .models import EFFORTS, PRICES, READ_TIMEOUT_S, effort_not_sent, is_reasoning
+from .models import EFFORTS, PRICES, READ_TIMEOUT_S, effort_not_sent, is_reasoning, output_budget
 from .specs import SPECS
 
 INSTALL = 'pip install -U "cedar-parity[bedrock] @ git+https://github.com/pkanna000/cedar-parity"'
+
+CACHE_NOTE = ("--cache was on, but the provider cached nothing. Bedrock caches a prompt prefix only once it"
+              " reaches the model's minimum (1,024 tokens for Ergo); a shorter prefix is sent at the full input"
+              " price, and the call still succeeds.")
 
 
 def _efforts(value: str | None) -> list[str | None]:
@@ -58,6 +65,55 @@ def _save(out: dict, args, kind: str) -> Path:
     path = _stamped(args, kind, ".json")
     path.write_text(json.dumps(out, indent=1, default=str))
     return path
+
+
+def _shown(path: Path | str | None, spec=None) -> str | None:
+    """A path fit to publish: relative to here, the example's name, or the file name, never a home directory."""
+    if path is None:
+        return None
+    path = Path(path)
+    if spec is not None and path.resolve() == spec.reference.resolve():
+        return f"reference policy of the {spec.name} example"
+    try:
+        return str(path.resolve().relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return path.name
+
+
+def _version(package: str) -> str | None:
+    try:
+        return metadata.version(package)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def _run_record(args, started: datetime) -> dict:
+    """What a model run needs to be compared with, or repeated: the tool, the model and every setting."""
+    record = {
+        "cedar_parity": __version__,
+        "command": args.cmd,
+        "example": args.example,
+        "provider": args.provider,
+        "model": args.model,
+        "region": args.region if args.provider == "bedrock" else None,
+        "base_url": args.base_url if args.provider != "bedrock" else None,
+        "effort": getattr(args, "effort", None) or getattr(args, "efforts", None),
+        "max_tokens": {e or "default": output_budget(args.model, e, args.max_tokens)
+                       for e in _efforts(getattr(args, "effort", None) or getattr(args, "efforts", None))},
+        "cache": args.cache,
+        "concurrency": getattr(args, "concurrency", None),
+        "repairs": getattr(args, "repairs", None),
+        "inject": getattr(args, "inject", None),
+        "max_cost": getattr(args, "max_cost", None),
+        "resumed_from": _shown(getattr(args, "resume", None)),
+        "started_utc": started.isoformat(timespec="seconds"),
+        "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "python": platform.python_version(),
+        "cedarpy": _version("cedarpy"),
+    }
+    if args.provider == "bedrock":
+        record["boto3"] = _version("boto3")
+    return {k: v for k, v in record.items() if v is not None}
 
 
 def _brief(out):
@@ -275,7 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "check":
         spec = SPECS[args.example]()
         path = args.policy or spec.reference
-        out = {"experiment": "check", "spec": spec.name, "policy": str(path), **check(spec, path.read_text())}
+        out = {"experiment": "check", "spec": spec.name, "policy": _shown(path, spec), **check(spec, path.read_text())}
         ok = out["validation"]["valid"] and out["score"].get("accuracy") == 1.0
     elif args.cmd == "redteam":
         from . import redteam
@@ -319,6 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             print(f"{args.cmd}: {args.model} on {_where(args)}. A reasoning call can take minutes;"
                   " the result prints when the run ends.", file=sys.stderr)
+            started = datetime.now(timezone.utc)
             out, ok = _model_run(args, spec, runs)
         except Exception as exc:
             message = _known_error(exc, args)
@@ -332,6 +389,14 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         if args.provider == "bedrock":
             out["region"] = args.region
+        out["run"] = _run_record(args, started)
+        if out.get("answers_file"):
+            out["answers_file"] = _shown(out["answers_file"])
+        usage = out.get("usage") or {}
+        cached = usage.get("cached_input_tokens") or usage.get("cache_write_tokens")
+        if args.cache and usage.get("calls") and not cached:
+            out["cache_note"] = CACHE_NOTE
+            print(f"note: {CACHE_NOTE}", file=sys.stderr)
 
     path = _save(out, args, args.cmd)
     if args.cmd not in ("estimate", "sweep", "agent-demo"):

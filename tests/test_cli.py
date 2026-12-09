@@ -1,12 +1,15 @@
 """The command line reports AWS problems in one line and records where a run went. No network."""
 
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import boto3
 from botocore.exceptions import ClientError, LoginRefreshRequired, NoCredentialsError
 
+import cedar_parity
 from cedar_parity import cli
+from cedar_parity.core import cases_digest
 from cedar_parity.models import BedrockClient
 from cedar_parity.specs import SPECS
 
@@ -41,6 +44,59 @@ def test_the_result_records_the_region(tmp_path, capsys):
     saved = json.loads(next(tmp_path.glob("draft-*.json")).read_text())
     assert saved["region"] == "us-east-2"
     assert saved["passed"] is True
+
+
+def test_a_model_run_records_the_tool_its_settings_the_prompt_and_the_cases(tmp_path, capsys):
+    reference = SPECS["rbac"]().reference.read_text()
+    assert run(tmp_path, answer=f"```cedar\n{reference}\n```") == 0
+    saved = json.loads(next(tmp_path.glob("draft-*.json")).read_text())
+    rec = saved["run"]
+    assert rec["cedar_parity"] == cedar_parity.__version__
+    assert (rec["model"], rec["region"], rec["cache"], rec["repairs"]) == ("us.amazon.ergo-1.0", "us-east-2", False, 0)
+    assert rec["max_tokens"] == {"default": 16384}
+    assert rec["started_utc"] <= rec["finished_utc"]
+    assert saved["cases_sha256"] == cases_digest(SPECS["rbac"]().cases())
+    assert len(saved["prompt_sha256"]) == 64
+
+
+def test_the_prompt_fingerprint_tells_an_injected_run_apart(tmp_path, capsys):
+    reference = SPECS["rbac"]().reference.read_text()
+    answer = f"```cedar\n{reference}\n```"
+    with patch.object(boto3.session.Session, "client"), patch.object(BedrockClient, "ask", return_value=answer):
+        cli.main(["--results", str(tmp_path / "plain"), *DRAFT])
+        cli.main(["--results", str(tmp_path / "inject"), *DRAFT, "--inject"])
+    plain, inject = (json.loads(next((tmp_path / d).glob("draft-*.json")).read_text()) for d in ("plain", "inject"))
+    assert plain["prompt_sha256"] != inject["prompt_sha256"]
+    assert plain["cases_sha256"] == inject["cases_sha256"]
+
+
+def test_a_check_result_never_holds_a_home_directory(tmp_path, capsys, monkeypatch):
+    policy = tmp_path / "elsewhere" / "mine.cedar"
+    policy.parent.mkdir()
+    policy.write_text(SPECS["rbac"]().reference.read_text())
+    (tmp_path / "work").mkdir()
+    monkeypatch.chdir(tmp_path / "work")
+    assert cli.main(["--results", "out", "check", str(policy)]) == 0
+    assert cli.main(["--results", "ref", "check"]) == 0
+    mine = json.loads(next(Path("out").glob("check-*.json")).read_text())
+    ref = json.loads(next(Path("ref").glob("check-*.json")).read_text())
+    assert mine["policy"] == "mine.cedar"
+    assert ref["policy"] == "reference policy of the rbac example"
+
+
+def test_an_empty_cache_is_explained_not_left_to_look_like_caching(tmp_path, capsys):
+    def ask(self, system, prompt, effort=None, cache=False):
+        self._record(1000, 120, 1.5, "DENY")  # Bedrock reports no cache read or write
+        return "DENY"
+
+    with patch.object(boto3.session.Session, "client"), patch.object(BedrockClient, "ask", ask):
+        cli.main(["--results", str(tmp_path), "decide", "--model", "us.amazon.ergo-1.0", "--region", "us-east-2",
+                  "--effort", "max", "--concurrency", "1", "--cache"])
+    saved = json.loads(next(tmp_path.glob("decide-*.json")).read_text())
+    assert "1,024 tokens for Ergo" in saved["cache_note"]
+    assert "cached nothing" in capsys.readouterr().err
+    assert saved["run"]["cache"] is True
+    assert not saved["answers_file"].startswith("/")  # a results folder outside here shows only the file name
 
 
 def test_a_throttled_decide_run_says_how_to_resume(tmp_path, capsys):

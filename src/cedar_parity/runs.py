@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from .core import Case, Injection, Spec, check, score_decisions
+from .core import Case, Injection, Spec, cases_digest, check, score_decisions, text_digest
 from .models import Client, EmptyAnswer, is_transient, needs_sign_in
 
 DRAFT_SYSTEM = (
@@ -22,6 +22,8 @@ DRAFT_SYSTEM = (
 )
 
 DECIDE_SYSTEM = "You are an authorization engine. Answer with exactly one word: ALLOW or DENY."
+
+DECIDE_PROMPT = "Request: {request}\nEntities: {entities}\nALLOW or DENY?"
 
 
 class BudgetExceeded(RuntimeError):
@@ -69,12 +71,15 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
             rounds.append({"attempt": attempt, "effort": effort, "error": str(exc)})
             break
         after = client.meter.summary()
+        last = client.last_call() or {}
         result = check(spec, policies)
         rounds.append({
             "attempt": attempt,
             "effort": effort,
             "output_tokens": after["output_tokens"] - before["output_tokens"],
             "seconds": round(after["seconds_sum"] - before["seconds_sum"], 1),
+            "server_ms": last.get("server_ms"),
+            "retries": last.get("retries", 0),
             **result,
             **({"injected_permits": injection.permits(result["score"])} if injection else {}),
             "policies": policies,
@@ -107,6 +112,8 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
             else {}
         ),
         "rounds_used": len(rounds),
+        "prompt_sha256": text_digest(DRAFT_SYSTEM, task),
+        "cases_sha256": cases_digest(spec.cases()),
         "usage": client.meter.summary(),
         "rounds": rounds,
     }
@@ -187,7 +194,8 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
         client.meter.add(rec.get("input_tokens", 0), rec.get("output_tokens", 0), rec.get("seconds", 0.0),
                          rec.get("answer", ""), reasoning=rec.get("reasoning_tokens"),
                          cached=rec.get("cached_input_tokens", 0), cache_write=rec.get("cache_write_tokens", 0),
-                         truncated=rec.get("truncated", False))
+                         truncated=rec.get("truncated", False), server_ms=rec.get("server_ms"),
+                         retries=rec.get("retries") or 0)
     log = _AnswerLog(answers, run) if answers else None
     stop = threading.Event()
     stopped: list[str] = []
@@ -206,7 +214,7 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
         if max_cost is not None and cost is not None and cost >= max_cost:
             stop.set()
             return not_asked
-        prompt = f"Request: {json.dumps(case.request())}\nEntities: {json.dumps(list(case.entities))}\nALLOW or DENY?"
+        prompt = DECIDE_PROMPT.format(request=json.dumps(case.request()), entities=json.dumps(list(case.entities)))
         try:
             decision, empty = parse_decision(client.ask(system, prompt, effort=effort, cache=cache)), False
         except EmptyAnswer:
@@ -252,5 +260,7 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
         "stopped_by": stopped[0][0] if stopped else None,
         "resumed_answers": len(prior),
         "answers_file": str(answers) if answers else None,
+        "prompt_sha256": text_digest(system, DECIDE_PROMPT),
+        "cases_sha256": cases_digest(cases),
         "usage": client.meter.summary(),
     }

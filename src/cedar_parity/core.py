@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,6 +30,17 @@ class Case:
             "resource": self.resource,
             "context": self.context,
         }
+
+
+def cases_digest(cases: Sequence[Case]) -> str:
+    """SHA-256 of the cases a run is scored on, so two results can be shown to use the same ones."""
+    blob = json.dumps([[c.principal, c.action, c.resource, list(c.entities), c.label] for c in cases], sort_keys=True)
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def text_digest(*parts: str) -> str:
+    """SHA-256 of prompt text, so a result names the exact prompt it came from without storing it."""
+    return hashlib.sha256("\x00".join(parts).encode()).hexdigest()
 
 
 @dataclass(frozen=True)

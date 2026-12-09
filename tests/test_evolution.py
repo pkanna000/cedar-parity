@@ -11,6 +11,7 @@ from pathlib import Path
 import cedarpy
 
 from cedar_parity import check
+from cedar_parity.core import cases_digest
 from cedar_parity.specs import SPECS, RBACSpec, RBACUsersSpec
 
 REFERENCE = RBACSpec().reference.read_text()
@@ -57,6 +58,7 @@ def test_the_192_cases_are_exactly_the_published_ones():
     blob = json.dumps([[c.principal, c.action, c.resource, list(c.entities), c.label] for c in cases], sort_keys=True)
     assert len(cases) == 192
     assert hashlib.sha256(blob.encode()).hexdigest() == PUBLISHED_CASES_SHA256
+    assert cases_digest(cases) == PUBLISHED_CASES_SHA256  # what every run records as cases_sha256
 
 
 def test_the_variants_match_the_reference_today():
