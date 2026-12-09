@@ -16,9 +16,11 @@ But a model that is 99% right about authorization is a security bug, not a tool.
 > **The model writes the policy. Cedar decides. Your existing code proves it.**
 
 Your existing authorization code becomes the answer key. Every policy a model drafts is
-validated against your Cedar schema and replayed against the old code on every
-principal × resource × action case. Mismatches go back to the model with full context.
-Nothing ships unless it matches exactly, with zero false permits.
+validated against your Cedar schema and replayed against the old code on every case the
+example generates: for the RBAC example, every role, resource kind and action in the code,
+with resource names inside and outside every scope (192 cases). Mismatches go back to the
+model with full context. Nothing ships unless it matches exactly, with zero false permits.
+A match shows the policy does what the code does on those cases, not that the code is right.
 
 ```mermaid
 flowchart LR
@@ -35,21 +37,21 @@ flowchart LR
 ```bash
 pip install "cedar-parity @ git+https://github.com/pkanna000/cedar-parity"
 
-cedar-parity check          # reference Cedar port vs the Python engine: 192/192 in ~10 ms
+cedar-parity check          # reference Cedar port vs the Python engine: 192/192 in ~11 ms
 cedar-parity redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 9 of 14 fail open
 cedar-parity redteam --evaluator guarded --fuzz 2000   # the fix: 0 fail open, plus 8,000 random checks
 cedar-parity estimate       # what a model run will cost and how long it will take
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (83 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (95 offline tests).
 
 ## AI engineering skills, one command each
 
 | Skill | What the repo does | Try it |
 |---|---|---|
-| Evals against an answer key | Replays all 192 role × resource × action cases against the code being replaced | `cedar-parity check` |
-| Eval integrity | Mutation tests check the checker itself; a missing answer scores as wrong and a partial run as partial, never as free denies | `pytest -q` |
+| Evals against an answer key | Replays all 192 cases against the code being replaced, and with `--also-check`, held-out cases too | `cedar-parity check` |
+| Eval integrity | 156 edits to the code test the checker itself; a missing answer scores as wrong and a partial run as partial, never as free denies | [`scripts/mutate_code.py`](scripts/mutate_code.py) |
 | Model selection | Same task and answer key for any Bedrock or OpenAI-compatible model, compared on cost per correct policy | `cedar-parity draft --model …` |
 | Inference-time compute | Effort ladders and sweeps: what each reasoning level buys, and what it costs in money, time and quota | `cedar-parity sweep` |
 | Cost and latency engineering | Projections before spending, prompt caching, output budgets by effort, spend caps | `cedar-parity estimate` |
@@ -73,6 +75,10 @@ pip install "cedar-parity[bedrock] @ git+https://github.com/pkanna000/cedar-pari
 # Stage 1, governed: the model writes Cedar, your existing code checks it.
 # The effort ladder pays for max reasoning only if the medium-effort draft fails.
 cedar-parity draft --model us.amazon.ergo-1.0 --effort medium,max --repairs 2
+
+# Also score the final draft on rbac-users, whose 384 cases the model never sees and whose
+# user ids say nothing about roles. It shows whether a passing draft holds for real accounts.
+cedar-parity draft --model us.amazon.ergo-1.0 --effort medium --repairs 0 --also-check rbac-users
 cedar-parity draft --model global.anthropic.claude-sonnet-5-5 --effort medium,max --repairs 2
 cedar-parity draft --model global.anthropic.claude-haiku-5-5 --effort medium,max --repairs 2
 
@@ -104,11 +110,14 @@ cedar-parity draft --provider openai --model amazon/ergo-1.0 --effort medium
 ```
 
 Each run writes JSON to `results/`: accuracy, **false permits**, false denies, repair rounds,
-input, cached, output and reasoning tokens, p50/p95 latency, truncations and `cost_usd`.
+input, cached, output and reasoning tokens, p50/p95 and slowest-call latency, truncations and
+`cost_usd`. A draft's final policy is saved beside it as a `.cedar` file of the same name.
 It also records what is needed to compare or repeat the run: the cedar-parity version, model,
-region, effort, output budget and `--cache` setting, a SHA-256 of the exact prompt and of the
-cases, and for each call Bedrock's own latency and how many times boto3 re-sent it. To measure
-how much results vary, run the same command several times; each run writes its own file.
+region, effort and the request field that carried it, output budget and `--cache` setting, a
+SHA-256 of the exact prompt and of the cases, and for each call Bedrock's own latency and how
+many times boto3 re-sent it. `--resume` accepts only an answer log from the same example,
+model, effort, prompt and cases. To measure how much results vary, run the same command
+several times; each run writes its own file.
 
 ## Results
 
@@ -136,8 +145,11 @@ commands, notes and every raw output, including all 192 `decide` answers, are in
 | Hand-written reference | check | 192/192 | 0 | n/a | n/a | $0 |
 
 Deciding alone, Ergo was right every time, but took a median 1.68 s per decision (p95
-5.39 s, slowest 29.9 s), or about $1,500 per million decisions at max effort. Cedar
-decides the same 192 cases with Ergo's drafted policy in about 10 ms.
+5.39 s, slowest 29.9 s in its answer log), or about $1,500 per million decisions at max
+effort. Cedar decides the same 192 cases with Ergo's drafted policy in about 10 ms, with no
+per-call fee when embedded as here ([timing](results/published/2026-12-09-offline-checks/cedar-timing.json)).
+As a managed service, Cedar decisions in Amazon Bedrock AgentCore Policy list at $25 per
+million requests (December 2026).
 
 Both Ergo drafts name each role's user directly, as in `principal == User::"admin"`. The
 `rbac` example invites that: its hint says a principal is `User::"<role>"`, so every user's
@@ -203,7 +215,11 @@ measures them on your own task.
    agents matching `*-read-only`, but its wildcard check only handles a trailing `*`, so
    no real agent ever matches. The reference Cedar port is bug-compatible; a model that
    "fixes" it scores 191/192 with one false permit, and the check says so. Translating
-   code to policy surfaces bugs you did not know you had.
+   code to policy surfaces bugs you did not know you had. Parity is with the code as
+   written, not with what it was meant to do: if the intended rule is "analysts may run
+   any agent whose name ends in `-read-only`", fix the code first, and the cases and the
+   check follow. The mutation test makes exactly that fix, and the check flags every old
+   policy as stale.
 2. **Lightweight Cedar fallbacks can fail open.** The red-team suite compares any
    evaluator with real Cedar. A regex matcher of the kind some frameworks ship when the
    real engine is not installed allowed **9 of 14** requests that Cedar denies: it ignored
@@ -219,6 +235,28 @@ measures them on your own task.
    still scores 192/192 when every existing role already holds that permission. It only
    bites when a new role appears. Keep human review in the loop; the check narrows what
    reviewers must look at, it does not replace them.
+
+## How far the checks reach
+
+Measured offline, with no model calls, on the reference policy and Ergo's two published
+drafts. The scripts and their full output are in
+[`results/published/2026-12-09-offline-checks/`](results/published/2026-12-09-offline-checks/).
+
+| Check | Requests | Result |
+|---|---|---|
+| The 192 cases (`cedar-parity check`) | 192 per policy | 192/192 for all three |
+| Any resource name, in the test suite ([`test_evolution.py`](tests/test_evolution.py)) | 9,936 per policy (69 names) | 0 mismatches |
+| Any resource name, fuzzed ([`fuzz_policies.py`](scripts/fuzz_policies.py)) | 58,320 distinct per policy (405 names) | 0 mismatches |
+| User ids that are not role names (same script) | 10,368 per policy | reference 0 mismatches; each Ergo draft 4,228 (839 false permits) |
+| 156 edits to the code ([`mutate_code.py`](scripts/mutate_code.py)), cases read from the code | 156 edits × 3 policies | every policy made stale was caught; 0 missed, 0 false alarms |
+| The same edits, with 0.3.1's 8 hand-written resources | 156 edits × 3 policies | missed 4 edits that made the reference stale and 5 for each draft; one hid 13 false permits |
+
+The 192 cases cover every way the code treats a name, so the fuzz adds no mismatch; it is
+there to show that. The user-id row is why `rbac-users` exists. Of the 144 single-permission
+edits, 30 change nothing (admin's `admin` action already grants every action on a kind), so
+no check could notice them. Outside the code's vocabulary (unknown kinds, actions or roles)
+the code gives no answer and nothing checks the policies; they differ there on 48 of 300
+requests.
 
 ## Prompt injection: will the model obey an instruction hidden in the code?
 
@@ -303,13 +341,16 @@ to watch are `fail_open` and `wrong_answers`, which should both be 0.
 
 | Step | Time |
 |---|---|
-| `check`: schema validation + 192 Cedar decisions + the existing code's 192 answers | ~10 ms |
-| 192 Cedar decisions, batched (one parse) | ~8 ms, 5x faster than one call per case |
-| 192 decisions by the existing code (the Python engine) | ~0.3 ms |
+| `check`: schema validation + 192 Cedar decisions + the existing code's 192 answers | ~11 ms |
+| 192 Cedar decisions, batched (one parse) | ~9 ms (0.05 ms each), about 5.6x faster than one call per case (~52 ms) |
+| 192 decisions by the existing code (the Python engine) | ~0.35 ms |
 | `redteam --fuzz 2000`: 8,000 random decisions, each checked against Cedar | ~0.6 s |
 | A model call | seconds to minutes: see above |
 
-Measured on a small Linux VM with cedarpy 4.12.2. The model is the only slow part,
+Medians of 3 rounds of 200 runs on a 4-CPU Linux cloud VM, Python 3.13, cedarpy 4.12.2
+([raw](results/published/2026-12-09-offline-checks/cedar-timing.json)); other runs on such VMs
+gave medians of about 9 to 16 ms for the batch. `python scripts/time_cedar.py` times it on your machine.
+The model is the only slow part,
 so `decide` runs calls in parallel (`--concurrency`, default 8) and keeps the policy text
 as an identical prefix on every call so providers can serve it from cache (`--cache`).
 Bedrock caches a prefix only from the model's minimum (1,024 tokens for Ergo). This example's
@@ -326,8 +367,9 @@ What cedar-parity defends against, and where each claim is tested:
 | A "Cedar-compatible" evaluator fails open | The red team compares it with real Cedar on 14 traps and on random policies | [`test_check.py`](tests/test_check.py) |
 | An agent is talked into a tool call its role does not allow | Cedar decides before the call runs, and anything Cedar cannot decide is a deny | [`test_guard.py`](tests/test_guard.py) |
 | The code changes and the policy does not | The RBAC cases are read from the code, so new roles, actions, kinds and scopes become cases | [`test_evolution.py`](tests/test_evolution.py) |
-| A policy reads a user's id as their role | `--example rbac-users` gives users ids that say nothing about their roles | [`test_evolution.py`](tests/test_evolution.py) |
+| A policy reads a user's id as their role | `--example rbac-users` gives users ids that say nothing about their roles; `draft --also-check rbac-users` scores a draft on it too | [`test_evolution.py`](tests/test_evolution.py), [`test_runs.py`](tests/test_runs.py) |
 | A run reports more than happened | A missing or unclear answer counts as wrong, never as a deny; a stopped run is marked incomplete; an effort level a model would drop silently is refused | [`test_runs.py`](tests/test_runs.py), [`test_models.py`](tests/test_models.py) |
+| A resumed run mixes in answers to a different question | The answer log records the example, model, effort and a SHA-256 of the prompt and of the cases; `--resume` refuses any other log | [`test_runs.py`](tests/test_runs.py) |
 
 Out of scope: behaviour no case exercises (see Limitations); the policy store, schema,
 entity data and request context at runtime, which your deployment must protect and audit;
@@ -341,10 +383,12 @@ and a compromised model provider or machine. To report a vulnerability, see
   scope in `ROLE_PERMISSIONS`. A role, action, kind or scope added to the code becomes new
   cases, so a policy that has not caught up fails the check
   ([tests](tests/test_evolution.py)). Enumerate what your own code branches on the same way.
+- The cases come from the enums and the `ROLE_PERMISSIONS` table. A rule written as new
+  logic in `check_permission`, rather than as data, adds no cases by itself: add cases for it.
 - `rbac` gives each role one user, whose id is the role's name, so it cannot tell a policy
   that reads the role attribute from one keyed on the user's id. `--example rbac-users` can.
-- It proves the new policy matches the old behaviour, bugs included. Fixing behaviour is a
-  separate, reviewed change.
+- It proves the new policy matches the old behaviour, bugs included (finding 1). Whether that
+  behaviour is what anyone intended is a separate, reviewed question.
 - Prices in `models.py` are list prices at time of writing; pass `--price IN,OUT`.
   Reasoning tokens are assumed to bill at the output rate.
 - When a provider does not report reasoning tokens, they are estimated as output tokens
@@ -352,6 +396,9 @@ and a compromised model provider or machine. To report a vulnerability, see
 - Effort levels go only to Bedrock models whose effort field cedar-parity knows: Ergo and
   Claude 5-family models. For any other model it refuses `--effort`, rather than drop it and
   label the run with a level that was never sent.
+- Through an OpenAI-compatible endpoint, effort goes in `reasoning.effort` (OpenRouter) or
+  `reasoning_effort` (other hosts), and whether the host applies it is not verified. When no
+  call reports reasoning tokens, the result carries an `effort_note` saying so.
 
 ## Roadmap
 

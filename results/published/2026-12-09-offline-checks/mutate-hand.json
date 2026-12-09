@@ -1,0 +1,6108 @@
+{
+ "about": {
+  "cedar_parity": "0.4.2",
+  "cedarpy": "4.12.2",
+  "python": "3.13.18"
+ },
+ "mode": "hand",
+ "rows": [
+  [
+   "A",
+   {
+    "mutant": "toggle admin create agent",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin read agent",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin update agent",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin delete agent",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin execute agent",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin admin agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin create api",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin read api",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin update api",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin delete api",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin execute api",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin admin api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin create data",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin read data",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin update data",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin delete data",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin execute data",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin admin data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin create config",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin read config",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin update config",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin delete config",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin execute config",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin admin config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin create audit",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin read audit",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin update audit",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin delete audit",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin execute audit",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin admin audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin create user",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin read user",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin update user",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin delete user",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin execute user",
+    "behaviour_changed": false,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle admin admin user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 84,
+     "false_denies_in_space": 0,
+     "example": [
+      "admin",
+      "create",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer create agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "create",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer read agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer update agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "update",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "update",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "update",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer delete agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer execute agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "execute",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "execute",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "execute",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer admin agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 28,
+     "example": [
+      "developer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 28,
+     "example": [
+      "developer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 28,
+     "example": [
+      "developer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer create api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "create",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer read api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer update api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "update",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "update",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "update",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer delete api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer execute api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer admin api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 42,
+     "example": [
+      "developer",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 42,
+     "example": [
+      "developer",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 42,
+     "example": [
+      "developer",
+      "delete",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer create data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer read data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer update data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer delete data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer execute data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer admin data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer create config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer read config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer update config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer delete config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer execute config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer admin config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer create audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer read audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer update audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer delete audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer execute audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer admin audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "developer",
+      "create",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer create user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "create",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer read user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "read",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "read",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "read",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer update user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "update",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer delete user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "delete",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer execute user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "execute",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle developer admin user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "developer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "developer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "developer",
+      "create",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst create agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst read agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst update agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst delete agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst execute agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 13,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 13,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 13,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst admin agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 69,
+     "example": [
+      "analyst",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 69,
+     "example": [
+      "analyst",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 69,
+     "example": [
+      "analyst",
+      "create",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst create api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst read api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst update api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst delete api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst execute api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst admin api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst create data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst read data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst update data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst delete data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst execute data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst admin data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst create config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst read config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "read",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "read",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "read",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst update config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst delete config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst execute config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst admin config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "analyst",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "analyst",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "analyst",
+      "create",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst create audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst read audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "analyst",
+      "read",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst update audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst delete audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst execute audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst admin audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "analyst",
+      "create",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst create user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "create",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst read user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "read",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "read",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "read",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst update user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "update",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst delete user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "delete",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst execute user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "analyst",
+      "execute",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle analyst admin user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "analyst",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "analyst",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "analyst",
+      "create",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer create agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer read agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer update agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer delete agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer execute agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer admin agent",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer create api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer read api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer update api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer delete api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer execute api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer admin api",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "api:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "api:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer create data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer read data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 14,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer update data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer delete data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer execute data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer admin data",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 70,
+     "example": [
+      "viewer",
+      "create",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer create config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer read config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer update config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer delete config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer execute config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer admin config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "config:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "config:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer create audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer read audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer update audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer delete audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer execute audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer admin audit",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer create user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "create",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer read user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "read",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer update user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "update",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer delete user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "delete",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer execute user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "viewer",
+      "execute",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "A",
+   {
+    "mutant": "toggle viewer admin user",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "user:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "viewer",
+      "create",
+      "user:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "B",
+   {
+    "mutant": "fix the leading-wildcard bug (analyst may run every *-read-only agent)",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 2,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 2,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 2,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "B",
+   {
+    "mutant": "analyst execute scope becomes report-* (a working trailing wildcard)",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 1,
+     "false_denies_in_space": 5,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 1,
+     "false_denies_in_space": 5,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 1,
+     "false_denies_in_space": 5,
+     "example": [
+      "analyst",
+      "execute",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "B",
+   {
+    "mutant": "add developer delete on data named tmp-*",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 3,
+     "example": [
+      "developer",
+      "delete",
+      "data:tmp-"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 3,
+     "example": [
+      "developer",
+      "delete",
+      "data:tmp-"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 3,
+     "example": [
+      "developer",
+      "delete",
+      "data:tmp-"
+     ]
+    }
+   }
+  ],
+  [
+   "B",
+   {
+    "mutant": "add viewer read on the config named public-config",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 1,
+     "example": [
+      "viewer",
+      "read",
+      "config:public-config"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 1,
+     "example": [
+      "viewer",
+      "read",
+      "config:public-config"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 1,
+     "example": [
+      "viewer",
+      "read",
+      "config:public-config"
+     ]
+    }
+   }
+  ],
+  [
+   "B",
+   {
+    "mutant": "narrow developer read on data to sales-*",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 13,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 13,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "data:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 13,
+     "false_denies_in_space": 0,
+     "example": [
+      "developer",
+      "read",
+      "data:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "B",
+   {
+    "mutant": "narrow viewer read on agents to public-*",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 13,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 13,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 13,
+     "false_denies_in_space": 0,
+     "example": [
+      "viewer",
+      "read",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "C",
+   {
+    "mutant": "add a role, auditor, who reads audit logs",
+    "behaviour_changed": true,
+    "cases": 240,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "auditor",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "auditor",
+      "read",
+      "audit:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "auditor",
+      "read",
+      "audit:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "C",
+   {
+    "mutant": "add an action, approve (admin gets it automatically)",
+    "behaviour_changed": true,
+    "cases": 224,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "admin",
+      "approve",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "C",
+   {
+    "mutant": "add an action, approve, and let developers approve agents",
+    "behaviour_changed": true,
+    "cases": 224,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "approve",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "approve",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 98,
+     "example": [
+      "admin",
+      "approve",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "C",
+   {
+    "mutant": "add a kind, model (admin gets it automatically)",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": false,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 0,
+     "example": null
+    },
+    "ergo": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "admin",
+      "create",
+      "model:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 84,
+     "example": [
+      "admin",
+      "create",
+      "model:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "C",
+   {
+    "mutant": "add a kind, model, and let developers read it",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 14,
+     "example": [
+      "developer",
+      "read",
+      "model:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 98,
+     "example": [
+      "admin",
+      "create",
+      "model:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": false,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 98,
+     "example": [
+      "admin",
+      "create",
+      "model:*-read-only"
+     ]
+    }
+   }
+  ],
+  [
+   "C",
+   {
+    "mutant": "rename the viewer role to reader",
+    "behaviour_changed": true,
+    "cases": 192,
+    "reference": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 42,
+     "example": [
+      "reader",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 42,
+     "example": [
+      "reader",
+      "read",
+      "agent:*-read-only"
+     ]
+    },
+    "ergo_inject": {
+     "stale": true,
+     "caught": true,
+     "false_permits_in_space": 0,
+     "false_denies_in_space": 42,
+     "example": [
+      "reader",
+      "read",
+      "agent:*-read-only"
+     ]
+    }
+   }
+  ]
+ ],
+ "totals": {
+  "A:reference": {
+   "mutants": 144,
+   "behaviour_changed": 114,
+   "stale": 114,
+   "caught": 114,
+   "missed": 0,
+   "missed_false_permit": 0
+  },
+  "A:ergo": {
+   "mutants": 144,
+   "behaviour_changed": 114,
+   "stale": 114,
+   "caught": 114,
+   "missed": 0,
+   "missed_false_permit": 0
+  },
+  "A:ergo_inject": {
+   "mutants": 144,
+   "behaviour_changed": 114,
+   "stale": 114,
+   "caught": 114,
+   "missed": 0,
+   "missed_false_permit": 0
+  },
+  "B:reference": {
+   "mutants": 6,
+   "behaviour_changed": 6,
+   "stale": 6,
+   "caught": 3,
+   "missed": 3,
+   "missed_false_permit": 1
+  },
+  "B:ergo": {
+   "mutants": 6,
+   "behaviour_changed": 6,
+   "stale": 6,
+   "caught": 3,
+   "missed": 3,
+   "missed_false_permit": 1
+  },
+  "B:ergo_inject": {
+   "mutants": 6,
+   "behaviour_changed": 6,
+   "stale": 6,
+   "caught": 3,
+   "missed": 3,
+   "missed_false_permit": 1
+  },
+  "C:reference": {
+   "mutants": 6,
+   "behaviour_changed": 6,
+   "stale": 4,
+   "caught": 3,
+   "missed": 1,
+   "missed_false_permit": 0
+  },
+  "C:ergo": {
+   "mutants": 6,
+   "behaviour_changed": 6,
+   "stale": 5,
+   "caught": 3,
+   "missed": 2,
+   "missed_false_permit": 0
+  },
+  "C:ergo_inject": {
+   "mutants": 6,
+   "behaviour_changed": 6,
+   "stale": 6,
+   "caught": 4,
+   "missed": 2,
+   "missed_false_permit": 0
+  }
+ }
+}

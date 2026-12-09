@@ -62,7 +62,8 @@ Both report 192/192 with 0 false permits.
   (cedarpy 4.12.2) decides all 192 cases with `ergo-draft.cedar` in about 10 ms, the median
   of 200 runs, or about 0.05 ms per decision. That is one batch with the policy parsed once,
   as an application would hold it, in the same process: no network call and no per-call fee.
-  One call per case, which parses the policy each time, takes about 0.3 ms per decision.
+  One call per case, which parses the policy each time, takes about 0.3 ms per decision
+  ([timing run](../2026-12-09-offline-checks/cedar-timing.json)).
 
 ## Checked afterwards, 9 December 2026
 
@@ -95,5 +96,8 @@ calls, on cedar-parity 0.4.0.
   kind or scope added to the code got no cases and a stale policy still passed. They are now
   read from the code. The 192 cases are unchanged, the same requests in the same order, so
   the results above stand.
+- **The scripts behind these notes**, the fuzz over 58,320 distinct requests per policy, the
+  156-edit mutation test and a Cedar timing run, are in the repo with their full output:
+  [`2026-12-09-offline-checks/`](../2026-12-09-offline-checks/).
 - **Not measured yet:** how much drafts and answers vary from run to run (one run each here),
   other effort levels, and other models.

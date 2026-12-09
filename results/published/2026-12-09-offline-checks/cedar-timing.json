@@ -1,0 +1,65 @@
+{
+ "cases": 192,
+ "runs": 200,
+ "rounds": 3,
+ "per_decision_ms": {
+  "batched": 0.048,
+  "one_call_each": 0.2705
+ },
+ "timings": {
+  "check: schema validation, 192 Cedar decisions and 192 answers from the code": {
+   "median_ms": 11.133,
+   "p95_ms": 12.139,
+   "min_ms": 10.091,
+   "max_ms": 17.045,
+   "round_medians_ms": [
+    11.141,
+    11.121,
+    11.126
+   ]
+  },
+  "192 Cedar decisions, batched (one parse)": {
+   "median_ms": 9.207,
+   "p95_ms": 10.594,
+   "min_ms": 8.463,
+   "max_ms": 16.559,
+   "round_medians_ms": [
+    9.227,
+    8.924,
+    9.482
+   ]
+  },
+  "192 Cedar decisions, one call each": {
+   "median_ms": 51.928,
+   "p95_ms": 68.731,
+   "min_ms": 47.096,
+   "max_ms": 101.364,
+   "round_medians_ms": [
+    51.464,
+    51.884,
+    52.263
+   ]
+  },
+  "192 answers from the code (the Python engine)": {
+   "median_ms": 0.354,
+   "p95_ms": 0.498,
+   "min_ms": 0.329,
+   "max_ms": 0.641,
+   "round_medians_ms": [
+    0.354,
+    0.354,
+    0.353
+   ]
+  }
+ },
+ "machine": {
+  "system": "Linux",
+  "machine": "x86_64",
+  "cpus": 4,
+  "python": "3.13.18"
+ },
+ "versions": {
+  "cedar_parity": "0.4.2",
+  "cedarpy": "4.12.2"
+ }
+}

@@ -245,3 +245,18 @@ def test_bedrock_does_not_retry_a_bad_request():
     with pytest.raises(ClientError):
         client.ask("system", "prompt")
     assert client._rt.converse.call_count == 1
+
+
+def test_the_meter_keeps_the_slowest_call_and_counts_reported_reasoning():
+    from cedar_parity.models import Meter
+
+    meter = Meter("m", price=(1.0, 3.0))
+    meter.add(10, 100, 1.2, "DENY", reasoning=80, server_ms=1100)
+    meter.add(10, 100, 29.9, "ALLOW", reasoning=None, server_ms=29700)
+    meter.add(10, 100, 2.5, "DENY", reasoning=0, server_ms=2400)
+    summary = meter.summary()
+    assert (summary["seconds_max"], summary["server_seconds_max"]) == (29.9, 29.7)
+    assert summary["calls_reporting_reasoning"] == 1  # one call reported reasoning; one gave none, one said 0
+    assert summary["reasoning_tokens_estimated"] is True
+    empty = Meter("m").summary()
+    assert empty["seconds_max"] is None and empty["server_seconds_max"] is None

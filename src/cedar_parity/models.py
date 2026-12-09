@@ -134,6 +134,7 @@ class Meter:
     output_tokens: int = 0
     reasoning_tokens: int = 0  # reported by the API, or estimated: output minus answer length / 4
     reasoning_estimated: bool = False
+    reasoning_reported: int = 0  # calls on which the provider itself reported reasoning tokens
     empty_answers: int = 0
     truncated: int = 0
     throttled: int = 0
@@ -160,6 +161,8 @@ class Meter:
             if reasoning is None:
                 reasoning = max(0, out - len(answer) // 4)
                 self.reasoning_estimated = True
+            else:
+                self.reasoning_reported += int(reasoning > 0)
             self.reasoning_tokens += reasoning
             self.latencies.append(secs)
             if server_ms is not None:
@@ -195,12 +198,15 @@ class Meter:
                 "output_tokens": self.output_tokens,
                 "reasoning_tokens": self.reasoning_tokens,
                 "reasoning_tokens_estimated": self.reasoning_estimated,
+                "calls_reporting_reasoning": self.reasoning_reported,
                 "output_tokens_per_call": round(self.output_tokens / self.calls) if self.calls else 0,
                 "seconds_p50": round(_pct(lat, 0.5), 2) if lat else None,
                 "seconds_p95": round(_pct(lat, 0.95), 2) if lat else None,
+                "seconds_max": round(lat[-1], 2) if lat else None,
                 "seconds_sum": round(sum(lat), 1),
                 "server_seconds_p50": round(_pct(server, 0.5), 2) if server else None,
                 "server_seconds_p95": round(_pct(server, 0.95), 2) if server else None,
+                "server_seconds_max": round(server[-1], 2) if server else None,
                 "retried_calls": self.retried_calls,
                 "retry_attempts": self.retry_attempts,
                 "empty_answers": self.empty_answers,

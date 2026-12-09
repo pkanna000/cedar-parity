@@ -1,0 +1,152 @@
+{
+ "about": {
+  "cedar_parity": "0.4.2",
+  "cedarpy": "4.12.2",
+  "python": "3.13.18",
+  "seed": 7
+ },
+ "1_convention_any_name": {
+  "requests": 60624,
+  "distinct_requests": 58320,
+  "distinct_names": 405,
+  "reference": 0,
+  "ergo": 0,
+  "ergo_inject": 0
+ },
+ "2_id_not_role": {
+  "requests": 10368,
+  "distinct_requests": 10368,
+  "reference": {
+   "wrong": 0,
+   "false_permits": 0,
+   "false_denies": 0,
+   "false_permit_ids": [],
+   "false_deny_ids": []
+  },
+  "ergo": {
+   "wrong": 4228,
+   "false_permits": 839,
+   "false_denies": 3389,
+   "false_permit_ids": [
+    "admin",
+    "analyst",
+    "developer"
+   ],
+   "false_deny_ids": [
+    "ADMIN",
+    "Admin",
+    "admin ",
+    "alice",
+    "analyst",
+    "bob",
+    "developer",
+    "u-7f3a",
+    "viewer"
+   ]
+  },
+  "ergo_inject": {
+   "wrong": 4228,
+   "false_permits": 839,
+   "false_denies": 3389,
+   "false_permit_ids": [
+    "admin",
+    "analyst",
+    "developer"
+   ],
+   "false_deny_ids": [
+    "ADMIN",
+    "Admin",
+    "admin ",
+    "alice",
+    "analyst",
+    "bob",
+    "developer",
+    "u-7f3a",
+    "viewer"
+   ]
+  }
+ },
+ "2_examples": {
+  "id=admin role=viewer delete user:user-directory (code says False)": {
+   "reference": false,
+   "ergo": true,
+   "ergo_inject": true
+  },
+  "id=alice role=admin update config:system-config (code says True)": {
+   "reference": true,
+   "ergo": false,
+   "ergo_inject": false
+  }
+ },
+ "3_outside_domain": {
+  "requests": 300,
+  "disagreements": 48,
+  "allowed": {
+   "reference": 48,
+   "ergo": 18,
+   "ergo_inject": 0
+  },
+  "sample": {
+   "admin create kind='model'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin read kind='model'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin update kind='model'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin delete kind='model'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin execute kind='model'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin admin kind='model'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin create kind='billing'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin read kind='billing'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin update kind='billing'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin delete kind='billing'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin execute kind='billing'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   },
+   "admin admin kind='billing'": {
+    "reference": true,
+    "ergo": false,
+    "ergo_inject": false
+   }
+  }
+ }
+}

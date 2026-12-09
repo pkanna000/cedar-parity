@@ -226,3 +226,77 @@ def test_decide_stops_cleanly_when_the_sign_in_expires(tmp_path):
     out = decide(SPEC, FlakyClient(fail_from=7, error=LoginRefreshRequired), concurrency=1, answers=log)
     assert out["stopped_by"] == "sign-in" and out["not_asked"] == 185
     assert len(log.read_text().splitlines()) == 1 + 7
+
+
+def test_resume_names_what_changed(tmp_path):
+    log = tmp_path / "answers.jsonl"
+    decide(SPEC, FlakyClient(fail_from=5), effort="low", concurrency=1, answers=log)
+    with pytest.raises(ResumeMismatch, match="effort: low in the log, max now"):
+        decide(SPEC, FlakyClient(), effort="max", concurrency=1, answers=log, resume=log)
+
+
+def test_resume_refuses_answers_to_a_changed_prompt(tmp_path, monkeypatch):
+    from cedar_parity import runs
+
+    log = tmp_path / "answers.jsonl"
+    decide(SPEC, FlakyClient(fail_from=5), concurrency=1, answers=log)
+    monkeypatch.setattr(runs, "DECIDE_PROMPT", runs.DECIDE_PROMPT + " Think carefully.")
+    with pytest.raises(ResumeMismatch, match="prompt: "):
+        decide(SPEC, FlakyClient(), concurrency=1, answers=log, resume=log)
+
+
+def test_resume_refuses_answers_to_a_changed_case_list(tmp_path):
+    class Grown(RBACSpec):  # same example name, one more case: the old answers no longer cover the run
+        def cases(self):
+            all_cases = super().cases()
+            return all_cases + all_cases[:1]
+
+    log = tmp_path / "answers.jsonl"
+    decide(SPEC, FlakyClient(fail_from=5), concurrency=1, answers=log)
+    with pytest.raises(ResumeMismatch, match="cases: "):
+        decide(Grown(), FlakyClient(), concurrency=1, answers=log, resume=log)
+
+
+def test_resume_refuses_a_log_that_cannot_say_what_it_answered(tmp_path):
+    case = SPEC.cases()[0].label
+    old = tmp_path / "old.jsonl"  # written by 0.4.1: no prompt or case fingerprint
+    old.write_text('{"run": {"spec": "rbac", "model": "fake-model", "effort": null}}\n'
+                   f'{{"case": "{case}", "decision": false, "no_answer": false}}\n')
+    with pytest.raises(ResumeMismatch, match="before cedar-parity 0.4.2"):
+        decide(SPEC, FlakyClient(), concurrency=1, answers=old, resume=old)
+    bare = tmp_path / "bare.jsonl"  # answers with no run line at all
+    bare.write_text(f'{{"case": "{case}", "decision": false, "no_answer": false}}\n')
+    with pytest.raises(ResumeMismatch, match="does not say which run"):
+        decide(SPEC, FlakyClient(), concurrency=1, answers=bare, resume=bare)
+
+
+def test_a_draft_is_also_scored_on_cases_the_model_never_sees():
+    from pathlib import Path
+
+    from cedar_parity.specs import RBACUsersSpec
+
+    published = Path(__file__).resolve().parents[1] / "results/published/2026-12-08-ergo-bedrock/ergo-draft.cedar"
+    client = FakeClient([fenced(published.read_text())])  # Ergo's draft: keys on the user id
+    out = draft(SPEC, client, also=[RBACUsersSpec(), RBACSpec()])
+    assert out["passed"]  # 192 of 192 on rbac, where every id is its role
+    held_out = out["also_checked"]["rbac-users"]
+    assert (held_out["correct"], held_out["cases"]) == (198, 384)
+    assert (held_out["false_permits"], held_out["false_denies"], held_out["passed"]) == (54, 132, False)
+    assert len(held_out["first_mismatches"]) == 5
+    assert all(m["got"] and not m["expected"] for m in held_out["first_mismatches"])  # false permits first
+    assert list(out["also_checked"]) == ["rbac-users"]  # the run's own example is not checked twice
+    assert not any("u-1001" in prompt for _, _, prompt in client.calls)  # nor shown to the model
+
+    reference = draft(SPEC, FakeClient([fenced(REFERENCE)]), also=[RBACUsersSpec()])
+    assert reference["also_checked"]["rbac-users"]["passed"]
+
+
+def test_an_unanswered_draft_has_nothing_to_also_check():
+    from cedar_parity.specs import RBACUsersSpec
+
+    class Silent(FakeClient):
+        def ask(self, system, prompt, effort=None, cache=False):
+            raise EmptyAnswer("no text")
+
+    out = draft(SPEC, Silent(["x"]), also=[RBACUsersSpec()])
+    assert not out["passed"] and "also_checked" not in out

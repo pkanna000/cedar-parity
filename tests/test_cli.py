@@ -10,7 +10,7 @@ from botocore.exceptions import ClientError, LoginRefreshRequired, NoCredentials
 import cedar_parity
 from cedar_parity import cli
 from cedar_parity.core import cases_digest
-from cedar_parity.models import BedrockClient
+from cedar_parity.models import BedrockClient, OpenAICompatClient
 from cedar_parity.specs import SPECS
 
 DRAFT = ["draft", "--model", "us.amazon.ergo-1.0", "--region", "us-east-2", "--repairs", "0"]
@@ -140,3 +140,43 @@ def test_estimate_says_when_it_assumes_a_price(tmp_path, capsys):
     assert "no list price" in capsys.readouterr().err
     assert cli.main(["--results", str(tmp_path), "estimate", "--model", "us.amazon.ergo-1.0"]) == 0
     assert "no list price" not in capsys.readouterr().err
+
+
+def test_a_draft_saves_its_policy_and_is_scored_on_rbac_users_too(tmp_path, capsys):
+    published = Path(__file__).resolve().parents[1] / "results/published/2026-12-08-ergo-bedrock/ergo-draft.cedar"
+    policy = published.read_text()
+    with patch.object(boto3.session.Session, "client"), \
+            patch.object(BedrockClient, "ask", return_value=f"```cedar\n{policy}\n```"):
+        code = cli.main(["--results", str(tmp_path), *DRAFT, "--effort", "medium", "--also-check", "rbac-users"])
+    assert code == 0  # it passes the example it was asked about
+    err = capsys.readouterr().err
+    assert "also checked on rbac-users: 198 of 384 cases right, 54 false permits, 132 false denies" in err
+    saved = json.loads(next(tmp_path.glob("draft-*.json")).read_text())
+    assert saved["also_checked"]["rbac-users"]["false_permits"] == 54
+    assert saved["run"]["also_check"] == ["rbac-users"]
+    assert saved["run"]["effort_field"] == "additionalModelRequestFields.reasoning.effort"
+    assert not saved["policy_file"].startswith("/")
+    assert (tmp_path / saved["policy_file"]).read_text().strip() == policy.strip()
+    assert saved["policy_file"] == next(tmp_path.glob("draft-*.json")).with_suffix(".cedar").name
+
+
+def _openai_draft(tmp_path, reasoning):
+    reference = SPECS["rbac"]().reference.read_text()
+
+    def ask(self, system, prompt, effort=None, cache=False):
+        self._record(1000, 400, 2.0, "x", reasoning=reasoning)
+        return f"```cedar\n{reference}\n```"
+
+    with patch.object(OpenAICompatClient, "ask", ask):
+        code = cli.main(["--results", str(tmp_path), "draft", "--provider", "openai", "--model", "some/model",
+                         "--base-url", "http://localhost:8000/v1", "--effort", "max", "--repairs", "0"])
+    assert code == 0
+    return json.loads(next(tmp_path.glob("draft-*.json")).read_text())
+
+
+def test_an_openai_compatible_host_that_shows_no_reasoning_gets_a_note(tmp_path, capsys):
+    saved = _openai_draft(tmp_path / "silent", reasoning=None)
+    assert "reasoning_effort" in saved["effort_note"] and "localhost" in saved["effort_note"]
+    assert "nothing shows the level was applied" in capsys.readouterr().err
+    assert saved["run"]["effort_field"] == "reasoning_effort"
+    assert "effort_note" not in _openai_draft(tmp_path / "reported", reasoning=350)

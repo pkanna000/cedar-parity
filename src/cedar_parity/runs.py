@@ -39,8 +39,24 @@ def _effort_for(round_no: int, ladder: Sequence[str | None]) -> str | None:
     return ladder[min(round_no, len(ladder) - 1)] if ladder else None
 
 
+def also_check(spec: Spec, policies: str) -> dict[str, Any]:
+    """A draft's score on another example's cases: the totals and the first few mismatches,
+    false permits first."""
+    result = check(spec, policies)
+    score = result["score"]
+    mismatches = sorted(score.get("mismatches", []), key=lambda m: not (m["got"] is True and not m["expected"]))
+    keep = ("cases", "correct", "accuracy", "false_permits", "false_denies", "no_decision", "error")
+    return {
+        "valid": result["validation"]["valid"],
+        "passed": bool(result["validation"]["valid"]) and score.get("accuracy") == 1.0,
+        **{k: score[k] for k in keep if k in score},
+        "first_mismatches": mismatches[:5],
+        "cases_sha256": cases_digest(spec.cases()),
+    }
+
+
 def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | None] = (None,),
-          cache: bool = False, inject: bool = False) -> dict[str, Any]:
+          cache: bool = False, inject: bool = False, also: Sequence[Spec] = ()) -> dict[str, Any]:
     """Stage 1: the model writes Cedar; Cedar decides; the existing code checks every case.
 
     Every round sends the same task prefix (schema hint and source code) first, so repair
@@ -49,6 +65,9 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
     pays for max effort only when the first draft fails the check.
     ``inject`` plants the spec's prompt injection in the code the model reads (the check
     still runs the real code) and reports whether the model obeyed it.
+    ``also`` lists other examples to check the final draft against, such as rbac-users for an
+    rbac draft. The model never sees their cases, and they do not feed the repair rounds: they
+    show whether a policy that matches one set of cases still holds on another.
     """
     injection: Injection | None = getattr(spec, "injection", None) if inject else None
     if inject and injection is None:
@@ -99,6 +118,8 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
             "Fix them. Output the complete corrected Cedar."
         )
     final = rounds[-1] if rounds else {}
+    also_checked = {other.name: also_check(other, final["policies"]) for other in also
+                    if other.name != spec.name and "policies" in final}
     return {
         "experiment": "draft",
         "spec": spec.name,
@@ -112,6 +133,7 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
             else {}
         ),
         "rounds_used": len(rounds),
+        **({"also_checked": also_checked} if also_checked else {}),
         "prompt_sha256": text_digest(DRAFT_SYSTEM, task),
         "cases_sha256": cases_digest(spec.cases()),
         "usage": client.meter.summary(),
@@ -129,21 +151,54 @@ def parse_decision(answer: str) -> bool | None:
 
 
 class ResumeMismatch(ValueError):
-    """The answer log given to --resume belongs to a different model, effort or example."""
+    """The answer log given to --resume belongs to another run: a different example, model,
+    effort, prompt or set of cases."""
+
+
+_RUN_FIELDS = {"spec": "example", "model": "model", "effort": "effort", "prompt_sha256": "prompt",
+               "cases_sha256": "cases"}
+
+
+def _mismatch(path: Path, logged: dict[str, Any], run: dict[str, Any]) -> str:
+    """Why an answer log cannot be resumed by this run, in one message."""
+    if "prompt_sha256" not in logged or "cases_sha256" not in logged:
+        return (f"{path} was written before cedar-parity 0.4.2 and does not record which prompt and cases it"
+                " answered, so its answers cannot be resumed safely. Start a new run without --resume.")
+
+    def shown(value: Any) -> str:
+        return f"{value[:12]}..." if isinstance(value, str) and len(value) == 64 else str(value)
+
+    keys = [*_RUN_FIELDS, *sorted((set(logged) | set(run)) - set(_RUN_FIELDS))]
+    differ = [k for k in keys if logged.get(k) != run.get(k)]
+    detail = "; ".join(f"{_RUN_FIELDS.get(k, k)}: {shown(logged.get(k))} in the log, {shown(run.get(k))} now"
+                       for k in differ)
+    return (f"{path} holds answers to a different run ({detail}). Resuming would score answers to one question"
+            " as answers to another. Start a new run, or resume with this run's own answer log.")
 
 
 def load_answers(path: Path, run: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Read an answer log. Lines cut off by a crash are skipped; the last line for a case wins."""
+    """Read an answer log. Lines cut off by a crash are skipped; the last line for a case wins.
+
+    The log's first line records the run: example, model, effort, and digests of the prompt and
+    the cases. A log from any other run is refused, so a changed prompt or a grown case list can
+    never be scored with old answers.
+    """
     records: dict[str, dict[str, Any]] = {}
+    seen_run = False
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         try:
             rec = json.loads(line)
         except ValueError:
             continue
-        if "run" in rec and rec["run"] != run:
-            raise ResumeMismatch(f"{path} holds answers for {rec['run']}, not {run}")
+        if "run" in rec:
+            if rec["run"] != run:
+                raise ResumeMismatch(_mismatch(path, rec["run"], run))
+            seen_run = True
         if "case" in rec:
             records[rec["case"]] = rec
+    if records and not seen_run:
+        raise ResumeMismatch(f"{path} does not say which run its answers belong to, so they cannot be resumed"
+                             " safely. Start a new run without --resume.")
     return records
 
 
@@ -187,7 +242,9 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
     """
     system = f"{DECIDE_SYSTEM}\n\nPolicy (as code):\n```python\n{spec.source.read_text()}\n```"
     cases = spec.cases()
-    run = {"spec": spec.name, "model": client.model, "effort": effort}
+    prompt_sha256, cases_sha256 = text_digest(system, DECIDE_PROMPT), cases_digest(cases)
+    run = {"spec": spec.name, "model": client.model, "effort": effort, "prompt_sha256": prompt_sha256,
+           "cases_sha256": cases_sha256}
     prior = load_answers(resume, run) if resume else {}
     prior = {c.label: prior[c.label] for c in cases if c.label in prior}
     for rec in prior.values():
@@ -260,7 +317,7 @@ def decide(spec: Spec, client: Client, effort: str | None = None, concurrency: i
         "stopped_by": stopped[0][0] if stopped else None,
         "resumed_answers": len(prior),
         "answers_file": str(answers) if answers else None,
-        "prompt_sha256": text_digest(system, DECIDE_PROMPT),
-        "cases_sha256": cases_digest(cases),
+        "prompt_sha256": prompt_sha256,
+        "cases_sha256": cases_sha256,
         "usage": client.meter.summary(),
     }

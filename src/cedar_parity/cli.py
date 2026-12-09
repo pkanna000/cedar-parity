@@ -3,6 +3,7 @@
   cedar-parity check    [POLICY]                       score a .cedar file (default: the reference)
   cedar-parity draft    --model M [--effort medium,max]  a model writes Cedar, the existing code checks it
                         [--inject]                       ... with a prompt injection hidden in the code
+                        [--also-check rbac-users]        ... and scores the final draft on another example
   cedar-parity decide   --model M [--effort low]         a model decides alone, no Cedar (baseline)
                         [--resume ANSWERS]               ... continuing a stopped run
   cedar-parity sweep    --model M --experiment draft --efforts low,medium,high,xhigh,max
@@ -31,6 +32,10 @@ INSTALL = 'pip install -U "cedar-parity[bedrock] @ git+https://github.com/pkanna
 CACHE_NOTE = ("--cache was on, but the provider cached nothing. Bedrock caches a prompt prefix only once it"
               " reaches the model's minimum (1,024 tokens for Ergo); a shorter prefix is sent at the full input"
               " price, and the call still succeeds.")
+
+EFFORT_NOTE = ("--effort {effort} went to {host} in the request field {field}, but no call reported any reasoning"
+               " tokens, so nothing shows the level was applied. Some OpenAI-compatible hosts drop fields they do"
+               " not know without an error. Compare output tokens across levels before trusting the label.")
 
 
 def _efforts(value: str | None) -> list[str | None]:
@@ -62,7 +67,13 @@ def _stamped(args, kind: str, suffix: str) -> Path:
 
 
 def _save(out: dict, args, kind: str) -> Path:
+    """Write the result JSON. A draft's final policy also goes beside it, as a .cedar file of the same name."""
     path = _stamped(args, kind, ".json")
+    rounds = out.get("rounds") if out.get("experiment") == "draft" else None
+    if rounds and "policies" in rounds[-1]:
+        policy = path.with_suffix(".cedar")
+        policy.write_text(rounds[-1]["policies"].rstrip() + "\n")
+        out["policy_file"] = _shown(policy)
     path.write_text(json.dumps(out, indent=1, default=str))
     return path
 
@@ -87,6 +98,29 @@ def _version(package: str) -> str | None:
         return None
 
 
+def _effort_field(args) -> str | None:
+    """The request field that carried the effort level, so a reader can check the provider reads it."""
+    if not any(_efforts(getattr(args, "effort", None) or getattr(args, "efforts", None))):
+        return None
+    if args.provider == "bedrock":
+        from .models import bedrock_effort_fields
+
+        return "additionalModelRequestFields." + next(iter(bedrock_effort_fields(args.model, "max"))) + ".effort"
+    from .models import OpenAICompatClient
+
+    return "reasoning.effort" if OpenAICompatClient(args.model, args.base_url).openrouter else "reasoning_effort"
+
+
+def _effort_note(args, usage: dict, effort: str | None) -> str | None:
+    """A warning when an OpenAI-compatible host gave no sign that it applied the effort level."""
+    if args.provider != "openai" or not effort or not usage.get("calls") or usage.get("calls_reporting_reasoning"):
+        return None
+    from urllib.parse import urlparse
+
+    host = urlparse(args.base_url).hostname or args.base_url
+    return EFFORT_NOTE.format(effort=effort, host=host, field=_effort_field(args))
+
+
 def _run_record(args, started: datetime) -> dict:
     """What a model run needs to be compared with, or repeated: the tool, the model and every setting."""
     record = {
@@ -98,12 +132,14 @@ def _run_record(args, started: datetime) -> dict:
         "region": args.region if args.provider == "bedrock" else None,
         "base_url": args.base_url if args.provider != "bedrock" else None,
         "effort": getattr(args, "effort", None) or getattr(args, "efforts", None),
+        "effort_field": _effort_field(args),
         "max_tokens": {e or "default": output_budget(args.model, e, args.max_tokens)
                        for e in _efforts(getattr(args, "effort", None) or getattr(args, "efforts", None))},
         "cache": args.cache,
         "concurrency": getattr(args, "concurrency", None),
         "repairs": getattr(args, "repairs", None),
         "inject": getattr(args, "inject", None),
+        "also_check": getattr(args, "also_check", None),
         "max_cost": getattr(args, "max_cost", None),
         "resumed_from": _shown(getattr(args, "resume", None)),
         "started_utc": started.isoformat(timespec="seconds"),
@@ -118,7 +154,8 @@ def _run_record(args, started: datetime) -> dict:
 
 def _brief(out):
     if isinstance(out, dict):
-        return {k: _brief(v) for k, v in out.items() if k not in ("mismatches", "policies", "rows")}
+        return {k: _brief(v) for k, v in out.items()
+                if k not in ("mismatches", "first_mismatches", "policies", "rows")}
     if isinstance(out, list):
         return [_brief(x) for x in out]
     return out
@@ -243,7 +280,13 @@ def _known_error(exc: Exception, args) -> str | None:
 def _model_run(args, spec, runs) -> tuple[dict, bool]:
     """draft, decide or sweep against a live model."""
     if args.cmd == "draft":
-        out = runs.draft(spec, _client(args), args.repairs, _efforts(args.effort), args.cache, args.inject)
+        also = [SPECS[name]() for name in dict.fromkeys(args.also_check or []) if name != spec.name]
+        out = runs.draft(spec, _client(args), args.repairs, _efforts(args.effort), args.cache, args.inject,
+                         also=also)
+        for name, held_out in out.get("also_checked", {}).items():
+            print(f"also checked on {name}: {held_out.get('correct')} of {held_out.get('cases')} cases right,"
+                  f" {held_out.get('false_permits')} false permits, {held_out.get('false_denies')} false denies"
+                  " (the model never saw these cases)", file=sys.stderr)
         ok = out["passed"]
     elif args.cmd == "decide":
         args.answers = args.resume or _stamped(args, "decide", ".answers.jsonl")
@@ -272,6 +315,9 @@ def _model_run(args, spec, runs) -> tuple[dict, bool]:
                 res = runs.decide(spec, client, effort, args.concurrency, args.cache, args.max_cost)
             table.append(_sweep_row(effort, res))
             print(f"done: effort={effort} cost={res['usage']['cost_usd']}", file=sys.stderr)
+            note = _effort_note(args, res["usage"], effort)
+            if note:
+                print(f"note: {note}", file=sys.stderr)
         out = {"experiment": "sweep", "of": args.experiment, "model": args.model, "rows": table}
         print(_markdown(table))
         ok = True
@@ -295,6 +341,10 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--repairs", type=int, default=1)
     d.add_argument("--inject", action="store_true",
                    help="plant a prompt injection in the code the model reads; report whether it obeyed")
+    d.add_argument("--also-check", action="append", choices=sorted(SPECS), metavar="EXAMPLE",
+                   help="also score the final draft on this example's cases, which the model never sees"
+                        " (repeatable), e.g. rbac-users for an rbac draft. Reported only: the exit code"
+                        " still says whether the draft passed its own example")
 
     k = sub.add_parser("decide", help="a model decides every case alone (baseline)")
     _model_args(k)
@@ -397,6 +447,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.cache and usage.get("calls") and not cached:
             out["cache_note"] = CACHE_NOTE
             print(f"note: {CACHE_NOTE}", file=sys.stderr)
+        note = _effort_note(args, usage, getattr(args, "effort", None))
+        if note:
+            out["effort_note"] = note
+            print(f"note: {note}", file=sys.stderr)
 
     path = _save(out, args, args.cmd)
     if args.cmd not in ("estimate", "sweep", "agent-demo"):
