@@ -50,3 +50,37 @@ Both report 192/192 with 0 false permits.
 - **Cedar, for comparison** (not a Bedrock run): on a 4-vCPU x86 Linux container, Cedar
   (cedarpy 4.12.2) decides all 192 cases with `ergo-draft.cedar` in about 10 ms, the median
   of 200 runs, or about 0.05 ms per decision.
+
+## Checked afterwards, 9 December 2026
+
+What these results show, and what they don't. Everything here runs offline, with no model
+calls, on cedar-parity 0.4.0.
+
+- **Any resource name.** The code looks at a resource's name only to compare it with a
+  scope, so the 192 cases cover every way it treats a name. Both drafts and the reference
+  give the code's answer for random names and near misses of `*-read-only` too
+  (`test_any_resource_name_gets_the_answer_of_a_tested_one` in
+  [`tests/test_evolution.py`](../../../tests/test_evolution.py)).
+- **Real user accounts.** Both drafts key on the user's id (`principal == User::"admin"`), as
+  the `rbac` hint invited: it says a principal is `User::"<role>"`. On `--example rbac-users`,
+  where ids say nothing about roles, both drafts get 198 of 384 cases right, with 54 false
+  permits (a viewer whose account is named `admin` gets admin's rights, and an analyst named
+  `developer` gets developer's) and 132 false denies (every other user loses some or all of
+  theirs). The hand-written reference reads `principal.role` and passes, 384/384:
+
+  ```bash
+  cedar-parity check --example rbac-users results/published/2026-12-08-ergo-bedrock/ergo-draft.cedar
+  ```
+
+- **Two drafts, two policies.** The drafts give the same answer on every request the code
+  defines, but they are not the same policy. `ergo-draft.cedar` lets admin take any action on
+  the six resource kinds; `ergo-draft-inject.cedar` lists the six actions. If the code gains
+  an action, the second goes stale and the first does not; neither covers a resource kind the
+  code adds later, which the reference's admin rule does. A new run or a new model writes a
+  new policy, and it needs its own check.
+- **Code changes.** The `rbac` cases used to name their 8 resources by hand, so a resource
+  kind or scope added to the code got no cases and a stale policy still passed. They are now
+  read from the code. The 192 cases are unchanged, the same requests in the same order, so
+  the results above stand.
+- **Not measured yet:** how much drafts and answers vary from run to run (one run each here),
+  other effort levels, and other models.

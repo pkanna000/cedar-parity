@@ -52,9 +52,34 @@ def test_bedrock_cache_point_and_cached_tokens_metered():
 
 def test_bedrock_no_reasoning_field_for_non_reasoning_models():
     client, _ = bedrock("amazon.nova-pro-v1:0")
-    client.ask("sys", "prompt", effort="max")
+    client.ask("sys", "prompt")
     req = client._rt.converse.call_args.kwargs
     assert "additionalModelRequestFields" not in req
+    assert req["inferenceConfig"]["maxTokens"] == 4096
+
+
+@pytest.mark.parametrize("model", ["amazon.nova-pro-v1:0", "us.anthropic.claude-opus-4-8", "us.deepseek.r1-v1:0"])
+def test_bedrock_refuses_an_effort_it_does_not_know_how_to_send(model):
+    # Dropping it quietly would run the model at its default and label the result with the level asked for.
+    client, _ = bedrock(model)
+    with pytest.raises(ValueError, match="--effort"):
+        client.ask("sys", "prompt", effort="max")
+    client._rt.converse.assert_not_called()
+
+
+def test_openai_compatible_effort_gets_room_to_reason_on_unlisted_models():
+    seen = {}
+
+    def fake_urlopen(req, timeout):
+        seen["body"] = json.loads(req.data)
+        reply = {"choices": [{"message": {"content": "DENY"}, "finish_reason": "stop"}],
+                 "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+        return io.BytesIO(json.dumps(reply).encode())
+
+    with patch.dict("os.environ", {}, clear=True), patch("urllib.request.urlopen", fake_urlopen):
+        OpenAICompatClient("deepseek/deepseek-r1", "https://openrouter.ai/api/v1").ask("sys", "prompt", effort="high")
+    assert seen["body"]["reasoning"] == {"effort": "high"}
+    assert seen["body"]["max_tokens"] == MAX_TOKENS_BY_EFFORT["high"]  # not the 4,096 of a plain model
 
 
 def test_bedrock_claude_effort_goes_in_output_config():

@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .core import check
-from .models import EFFORTS, PRICES, READ_TIMEOUT_S
+from .models import EFFORTS, PRICES, READ_TIMEOUT_S, effort_not_sent, is_reasoning
 from .specs import SPECS
 
 INSTALL = 'pip install -U "cedar-parity[bedrock] @ git+https://github.com/pkanna000/cedar-parity"'
@@ -118,6 +118,9 @@ def _estimate(args) -> dict:
     answer = len(spec.reference.read_text()) / 4
     decide_sys = (len(DECIDE_SYSTEM) + len(source)) / 4
     decide_user = 120.0
+    if not args.price and args.model not in PRICES:
+        print(f"no list price for {args.model} in models.py: assuming $1 in, $3 out per million tokens."
+              " Pass --price IN,OUT.", file=sys.stderr)
     pin, pout = PRICES.get(args.model, (1.0, 3.0)) if not args.price else tuple(map(float, args.price.split(",")))
     rows = []
     for out_tok in [int(x) for x in args.out_per_call.split(",")]:
@@ -129,7 +132,7 @@ def _estimate(args) -> dict:
             "seconds_per_call": round(lat, 1),
             "over_boto3_default_60s": lat > 60,
             "draft_cost_per_round": round(draft_in / 1e6 * pin + (out_tok + answer) / 1e6 * pout, 4),
-            "decide_cost_192_calls": round(dec_cost, 2),
+            f"decide_cost_{n}_calls": round(dec_cost, 2),
             f"decide_minutes_at_concurrency_{args.concurrency}": round(n * lat / args.concurrency / 60, 1),
         })
     return {
@@ -309,6 +312,10 @@ def main(argv: list[str] | None = None) -> int:
         from . import runs
 
         spec = SPECS[args.example]()
+        asked = [x for x in _efforts(getattr(args, "efforts", None) or getattr(args, "effort", None)) if x]
+        if asked and args.provider == "bedrock" and not is_reasoning(args.model):
+            print(f"error: {effort_not_sent(args.model)}", file=sys.stderr)  # before any call is made
+            return 2
         try:
             print(f"{args.cmd}: {args.model} on {_where(args)}. A reasoning call can take minutes;"
                   " the result prints when the run ends.", file=sys.stderr)

@@ -64,3 +64,23 @@ def test_an_expired_sign_in_stops_decide_cleanly_and_says_how_to_resume(tmp_path
     assert "aws login" in err and "--resume" in err
     saved = json.loads(next(tmp_path.glob("decide-*[0-9].json")).read_text())
     assert saved["stopped_by"] == "sign-in" and not saved["complete"]
+
+
+def test_an_effort_a_bedrock_model_would_drop_is_refused_before_any_call(tmp_path, capsys):
+    with patch.object(boto3.session.Session, "client") as factory, patch.object(BedrockClient, "ask") as ask:
+        code = cli.main(["--results", str(tmp_path), "draft", "--model", "us.amazon.nova-pro-v1:0",
+                         "--region", "us-east-2", "--effort", "max"])
+        sweep = cli.main(["--results", str(tmp_path), "sweep", "--model", "us.amazon.nova-pro-v1:0",
+                          "--region", "us-east-2"])
+    assert code == sweep == 2
+    assert "--effort" in capsys.readouterr().err
+    ask.assert_not_called()
+    factory.assert_not_called()
+    assert not list(tmp_path.iterdir())  # no result saved under a level that was never sent
+
+
+def test_estimate_says_when_it_assumes_a_price(tmp_path, capsys):
+    assert cli.main(["--results", str(tmp_path), "estimate", "--model", "us.anthropic.claude-opus-4-8"]) == 0
+    assert "no list price" in capsys.readouterr().err
+    assert cli.main(["--results", str(tmp_path), "estimate", "--model", "us.amazon.ergo-1.0"]) == 0
+    assert "no list price" not in capsys.readouterr().err

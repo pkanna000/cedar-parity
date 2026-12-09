@@ -42,7 +42,7 @@ cedar-parity estimate       # what a model run will cost and how long it will ta
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (60 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (77 offline tests).
 
 ## AI engineering skills, one command each
 
@@ -132,6 +132,15 @@ commands, notes and every raw output, including all 192 `decide` answers, are in
 Deciding alone, Ergo was right every time, but took a median 1.68 s per decision (p95
 5.39 s, slowest 29.9 s), or about $1,500 per million decisions at max effort. Cedar
 decides the same 192 cases with Ergo's drafted policy in about 10 ms.
+
+Both Ergo drafts name each role's user directly, as in `principal == User::"admin"`. The
+`rbac` example invites that: its hint says a principal is `User::"<role>"`, so every user's
+id is a role's name, and a policy keyed on the id matches all 192 cases while it would refuse
+every real account. `--example rbac-users` closes that gap with 384 cases whose user ids say
+nothing about roles, including a viewer whose account is named `admin`. The hand-written
+reference passes it, 384/384. Both drafts fail it, with 54 false permits (that viewer gets
+admin's rights) and 132 false denies. They did what the hint said; future runs should use
+both examples. Details: [`results/published/2026-12-08-ergo-bedrock/`](results/published/2026-12-08-ergo-bedrock/#checked-afterwards-9-december-2026).
 
 Raw outputs go in [`results/published/`](results/published/). Run them yourself and open a
 PR with your model's row.
@@ -300,14 +309,22 @@ as an identical prefix on every call so providers can serve it from cache (`--ca
 
 ## Limitations
 
-- Equivalence is only as good as the cases: enumerate the dimensions your code actually
-  branches on, and add cases for roles and resources you expect to add.
+- Equivalence is only as good as the cases. The RBAC example reads them from the code: every
+  role, action and resource kind in its enums, and resource names inside and outside every
+  scope in `ROLE_PERMISSIONS`. A role, action, kind or scope added to the code becomes new
+  cases, so a policy that has not caught up fails the check
+  ([tests](tests/test_evolution.py)). Enumerate what your own code branches on the same way.
+- `rbac` gives each role one user, whose id is the role's name, so it cannot tell a policy
+  that reads the role attribute from one keyed on the user's id. `--example rbac-users` can.
 - It proves the new policy matches the old behaviour, bugs included. Fixing behaviour is a
   separate, reviewed change.
 - Prices in `models.py` are list prices at time of writing; pass `--price IN,OUT`.
   Reasoning tokens are assumed to bill at the output rate.
 - When a provider does not report reasoning tokens, they are estimated as output tokens
   minus answer length / 4, and the result says so.
+- Effort levels go only to Bedrock models whose effort field cedar-parity knows: Ergo and
+  Claude 5-family models. For any other model it refuses `--effort`, rather than drop it and
+  label the run with a level that was never sent.
 
 ## Roadmap
 

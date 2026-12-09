@@ -19,6 +19,8 @@ jobs:
       - run: pytest -q
       - name: Reference policy matches the engine on every case
         run: cedar-parity check
+      - name: Reference policy matches it for user accounts whose ids are not roles
+        run: cedar-parity check --example rbac-users
       - name: Guarded evaluator never fails open (14 traps + 8,000 fuzzed decisions)
         run: cedar-parity redteam --evaluator guarded --fuzz 2000
   package:

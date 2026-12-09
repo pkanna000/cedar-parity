@@ -90,6 +90,13 @@ def is_reasoning(model: str) -> bool:
     return any(m in model for m in REASONING_MARKERS)
 
 
+def effort_not_sent(model: str) -> str:
+    """Why an effort level cannot go to ``model`` on Bedrock, in one line."""
+    return (f"cedar-parity does not know how {model} takes a reasoning effort on Bedrock, so the level would be"
+            " dropped without a word and the result mislabeled. Run without --effort (the model's default), or add"
+            " the model to REASONING_MARKERS and bedrock_effort_fields in models.py once you know its field.")
+
+
 def bedrock_effort_fields(model: str, effort: str) -> dict[str, Any]:
     """The Converse ``additionalModelRequestFields`` that set reasoning effort for ``model``.
 
@@ -229,9 +236,11 @@ class Client:
         raise AssertionError("unreachable")
 
     def budget(self, effort: str | None) -> int:
+        # An effort level means reasoning, even from a model not in REASONING_MARKERS: give it room to think.
+        reasoning = self.reasoning or bool(effort)
         if self.max_tokens_override:
-            return max(self.max_tokens_override, 8192) if self.reasoning else self.max_tokens_override
-        return MAX_TOKENS_BY_EFFORT.get(effort, 16384) if self.reasoning else 4096
+            return max(self.max_tokens_override, 8192) if reasoning else self.max_tokens_override
+        return MAX_TOKENS_BY_EFFORT.get(effort, 16384) if reasoning else 4096
 
     def ask(self, system: str, prompt: str, effort: str | None = None, cache: bool = False) -> str:
         raise NotImplementedError
@@ -278,6 +287,8 @@ class BedrockClient(Client):
 
     def request(self, system: str, prompt: str, effort: str | None, cache: bool) -> dict[str, Any]:
         effort = effort or self.effort
+        if effort and not self.reasoning:
+            raise ValueError(effort_not_sent(self.model))
         system_blocks: list[dict[str, Any]] = [{"text": system}]
         if cache:
             system_blocks.append({"cachePoint": {"type": "default"}})
@@ -287,7 +298,7 @@ class BedrockClient(Client):
             "messages": [{"role": "user", "content": [{"text": prompt}]}],
             "inferenceConfig": {"maxTokens": self.budget(effort)},
         }
-        if effort and self.reasoning:
+        if effort:
             req["additionalModelRequestFields"] = bedrock_effort_fields(self.model, effort)
         return req
 
