@@ -180,3 +180,24 @@ def test_an_openai_compatible_host_that_shows_no_reasoning_gets_a_note(tmp_path,
     assert "nothing shows the level was applied" in capsys.readouterr().err
     assert saved["run"]["effort_field"] == "reasoning_effort"
     assert "effort_note" not in _openai_draft(tmp_path / "reported", reasoning=350)
+
+
+def test_runs_that_end_in_the_same_second_keep_their_own_files(tmp_path, capsys, monkeypatch):
+    from datetime import datetime
+
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 10, 9, 0, 0, tzinfo=tz)
+
+    monkeypatch.setattr(cli, "datetime", Frozen)
+    reference = SPECS["rbac"]().reference.read_text()
+    with patch.object(boto3.session.Session, "client"), \
+            patch.object(BedrockClient, "ask", return_value=f"```cedar\n{reference}\n```"):
+        for _ in range(3):
+            assert cli.main(["--results", str(tmp_path), *DRAFT]) == 0
+    stem = "draft-us.amazon.ergo-1.0-20261210-090000"
+    names = sorted(p.name for p in tmp_path.iterdir())
+    assert names == sorted(f"{stem}{n}{ext}" for n in ("", "-2", "-3") for ext in (".json", ".cedar"))
+    policies = [json.loads((tmp_path / f"{stem}{n}.json").read_text())["policy_file"] for n in ("", "-2", "-3")]
+    assert policies == [f"{stem}.cedar", f"{stem}-2.cedar", f"{stem}-3.cedar"]

@@ -60,10 +60,15 @@ def _client(args):
 
 
 def _stamped(args, kind: str, suffix: str) -> Path:
+    """A new file in the results folder. Runs that end in the same second get -2, -3: none overwrites another."""
     results = Path(args.results)
     results.mkdir(parents=True, exist_ok=True)
     tag = (getattr(args, "model", None) or "reference").replace(":", "_").replace("/", "_")
-    return results / f"{kind}-{tag}-{datetime.now():%Y%m%d-%H%M%S}{suffix}"
+    stem = f"{kind}-{tag}-{datetime.now():%Y%m%d-%H%M%S}"
+    path, n = results / f"{stem}{suffix}", 2
+    while path.exists() or path.with_suffix(".cedar").exists():
+        path, n = results / f"{stem}-{n}{suffix}", n + 1
+    return path
 
 
 def _save(out: dict, args, kind: str) -> Path:

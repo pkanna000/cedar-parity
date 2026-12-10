@@ -44,7 +44,7 @@ cedar-parity estimate       # what a model run will cost and how long it will ta
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (95 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (96 offline tests).
 
 ## AI engineering skills, one command each
 
