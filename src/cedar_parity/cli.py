@@ -178,7 +178,8 @@ def _model_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--price", help="USD per million tokens as IN,OUT, e.g. 1,3")
     p.add_argument("--cache", action="store_true", help="mark the shared prompt prefix cacheable (Bedrock)")
     p.add_argument("--concurrency", type=int, default=8, help="parallel calls for decide")
-    p.add_argument("--max-cost", type=float, help="stop issuing calls past this many USD")
+    p.add_argument("--max-cost", type=float,
+                   help="decide: stop issuing calls past this many USD (a draft makes at most --repairs + 1 calls)")
 
 
 def _sweep_row(effort, out) -> dict:
