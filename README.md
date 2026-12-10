@@ -151,10 +151,11 @@ drafts and 3 `decide` runs).
 
 Deciding alone, Ergo was right every time, 768 decisions in four runs, but took a median of
 1.6 to 2.3 s per decision, or about $1,500 per million decisions at medium or max effort. Its
-slowest calls took 20 to 32 s, and they were not slow thinking. The 10 December runs record
-Bedrock's own latency for each call: it never passed 3 s, and every call over 3.4 s had been
+slowest calls took 20 to 32 s. In the 10 December runs that was not slow thinking: they record
+Bedrock's own latency for each call, which never passed 3 s, and every call over 3.4 s had been
 re-sent by boto3, which waits longer before each new attempt
-([notes](results/published/2026-12-10-ergo-bedrock/#notes)). Cedar decides the same 192 cases
+([notes](results/published/2026-12-10-ergo-bedrock/#notes)). The 8 December run recorded
+neither. Cedar decides the same 192 cases
 with Ergo's drafted policy in about 4 ms on the Mac that made those calls and about 10 ms on a
 cloud VM, with no per-call fee when embedded as here
 ([Mac](results/published/2026-12-10-ergo-bedrock/cedar-timing-mac.json),
@@ -376,7 +377,9 @@ the published Ergo calls it gave 4.1 ms batched (0.021 ms each) and 22.5 ms one 
 so `decide` runs calls in parallel (`--concurrency`, default 8) and keeps the policy text
 as an identical prefix on every call so providers can serve it from cache (`--cache`).
 Bedrock caches a prefix only from the model's minimum (1,024 tokens for Ergo). This example's
-policy is shorter, so the published run cached nothing, and a result says so when that happens.
+decide prompt is shorter, so the published decide runs cached nothing, and a result says so
+when that happens. The trap draft's prompt, at 1,033 tokens, was cached
+([notes](results/published/2026-12-10-ergo-bedrock/#notes)).
 
 ## Threat model
 
