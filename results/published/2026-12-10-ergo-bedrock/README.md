@@ -5,7 +5,8 @@ more `decide` runs, each draft also scored on cases the model never saw, and eac
 logging Bedrock's own time and how often boto3 re-sent it. Run by the repository owner on an
 Apple-silicon Mac with Python 3.14.6, boto3 1.44.20, cedarpy 4.12.2 and cedar-parity 0.4.2
 from `main`. Model `us.amazon.ergo-1.0` (the US cross-Region inference profile), called from
-`us-east-2`. Each file is the tool's output, unchanged.
+`us-east-2`. Each data file is the tool's output, unchanged; `bedrock-dashboard.png` is the account's
+Bedrock dashboard afterwards ([AWS's own count](#notes)).
 [`tests/test_published.py`](../../../tests/test_published.py) scores every policy and answer
 log here again, offline.
 
@@ -101,6 +102,16 @@ the 8 December runs sent (the same `prompt_sha256` for the `rbac` drafts, the tr
   and 8 read it back, without `--cache`. The plain `rbac` prompt (979 tokens), the
   `rbac-users` prompt (1,015) and each `decide` prompt (about 1,000) are shorter, so nothing
   was cached, `--cache` included, and every result with `--cache` says so in `cache_note`.
+- **AWS's own count.** The account's Bedrock dashboard for the last 7 days, captured at 16:56 UTC
+  on 10 December ([screenshot](bedrock-dashboard.png)), shows 956 requests to `us.amazon.ergo-1.0`,
+  952.1K input tokens and 172.7K output tokens. The result files account for every request: 587
+  calls in this folder (584,600 input and 115,091 output tokens), 194 in the
+  [8 December folder](../2026-12-08-ergo-bedrock/) (193,199 and 34,966), and 175 from the two
+  unfinished 0.3.0 `decide` attempts described there, which kept no answers. Those 175 make up
+  the rest, 174.3K input and 22.6K output tokens, about 996 and 129 per call: the size of a
+  `decide` call. The dashboard counts the calls that answered, so boto3's re-sends are not in
+  it, and its input count leaves out cache reads and writes: with them, this folder would come
+  to 587,687 and the totals would not match.
 
 ## Cedar on the same Mac
 

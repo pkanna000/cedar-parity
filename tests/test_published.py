@@ -113,3 +113,14 @@ def test_the_runs_used_the_prompts_the_code_sends_today(tmp_path):
     again = decide(RBACSpec(), Replay("DENY"), concurrency=1, answers=tmp_path / "answers.jsonl")
     assert {r["prompt_sha256"] for r in decides()} == {again["prompt_sha256"]}
     assert {r["cases_sha256"] for r in decides()} == {again["cases_sha256"]}
+
+
+def test_the_result_files_add_up_to_aws_own_count():
+    # The README's "AWS's own count": with the 175 calls of the two unfinished 0.3.0 attempts of
+    # 8 December, these come to the 956 requests on the account's Bedrock dashboard.
+    def totals(folder):
+        usage = [json.loads(path.read_text())["usage"] for path in sorted(folder.glob("d*-*.json"))]
+        return tuple(sum(u[key] for u in usage) for key in ("calls", "input_tokens", "output_tokens"))
+
+    assert totals(RUNS) == (587, 584_600, 115_091)
+    assert totals(RUNS.parent / "2026-12-08-ergo-bedrock") == (194, 193_199, 34_966)
