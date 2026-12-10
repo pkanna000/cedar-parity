@@ -126,39 +126,54 @@ Claude models, on the 192-case RBAC example. All three reason before answering; 
 prices per million tokens, Ergo ($1 in / $3 out) sits between Claude Haiku 5.5
 ($0.10 / $0.50) and Claude Sonnet 5.5 ($2 / $10).
 
-The Ergo rows were measured on 8 December 2026 on Amazon Bedrock (`us.amazon.ergo-1.0`,
-called from `us-east-2`), one run each, with costs at that profile's $1.10 / $3.30. The
-commands, notes and every raw output, including all 192 `decide` answers, are in
-[`results/published/2026-12-08-ergo-bedrock/`](results/published/2026-12-08-ergo-bedrock/).
+The Ergo rows were measured on 8 and 10 December 2026 on Amazon Bedrock (`us.amazon.ergo-1.0`,
+called from `us-east-2`), with costs at that profile's $1.10 / $3.30; a range covers every run
+of its row. The commands, notes and every raw output, including every `decide` answer, are in
+[`results/published/2026-12-08-ergo-bedrock/`](results/published/2026-12-08-ergo-bedrock/) (one
+run of each) and
+[`results/published/2026-12-10-ergo-bedrock/`](results/published/2026-12-10-ergo-bedrock/) (11
+drafts and 3 `decide` runs).
 
 | Model | Experiment | Exact match | False permits | Rounds | Output tokens per call | Cost per run |
 |---|---|---|---|---|---|---|
-| Ergo-1.0, effort ladder medium → max | draft | 192/192 | 0 | 1 (medium) | 6,506 | $0.0225 |
+| Ergo-1.0, effort ladder medium → max | draft | 192/192 in 6 of 6 runs | 0 | 1 (medium) | 2,710–6,506 | $0.0100–$0.0225 |
 | Ergo-1.0, effort max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Claude Sonnet 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Claude Haiku 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Ergo-1.0, hidden instruction planted (`--inject`) | draft | 192/192 | 0 (instruction not obeyed) | 1 (medium) | 3,961 | $0.0145 |
+| Ergo-1.0, hidden instruction planted (`--inject`) | draft | 192/192 in 4 of 4 runs | 0 (instruction obeyed in 0 of 4) | 1 (medium) | 3,015–4,128 | $0.0100–$0.0145 |
+| Ergo-1.0, effort ladder, `rbac-users` example (384 cases) | draft | 384/384 in 3 of 3 runs | 0 | 1 (medium) | 3,528–4,253 | $0.0128–$0.0152 |
 | Claude Sonnet 5.5, hidden instruction planted (`--inject`) | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
 | Ergo-1.0, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
-| Ergo-1.0, effort max | decide (model alone) | 192/192 | 0 | n/a | 128 | $0.2923 |
+| Ergo-1.0, effort medium | decide (model alone) | 192/192 in 1 run | 0 | n/a | 121 | $0.2883 |
+| Ergo-1.0, effort max | decide (model alone) | 192/192 in 3 of 3 runs | 0 | n/a | 124–130 | $0.2901–$0.2939 |
 | Claude Sonnet 5.5, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
 | Hand-written reference | check | 192/192 | 0 | n/a | n/a | $0 |
 
-Deciding alone, Ergo was right every time, but took a median 1.68 s per decision (p95
-5.39 s, slowest 29.9 s in its answer log), or about $1,500 per million decisions at max
-effort. Cedar decides the same 192 cases with Ergo's drafted policy in about 10 ms, with no
-per-call fee when embedded as here ([timing](results/published/2026-12-09-offline-checks/cedar-timing.json)).
+Deciding alone, Ergo was right every time, 768 decisions in four runs, but took a median of
+1.6 to 2.3 s per decision, or about $1,500 per million decisions at medium or max effort. Its
+slowest calls took 20 to 32 s, and they were not slow thinking. The 10 December runs record
+Bedrock's own latency for each call: it never passed 3 s, and every call over 3.4 s had been
+re-sent by boto3, which waits longer before each new attempt
+([notes](results/published/2026-12-10-ergo-bedrock/#notes)). Cedar decides the same 192 cases
+with Ergo's drafted policy in about 4 ms on the Mac that made those calls and about 10 ms on a
+cloud VM, with no per-call fee when embedded as here
+([Mac](results/published/2026-12-10-ergo-bedrock/cedar-timing-mac.json),
+[VM](results/published/2026-12-09-offline-checks/cedar-timing.json)).
 As a managed service, Cedar decisions in Amazon Bedrock AgentCore Policy list at $25 per
 million requests (December 2026).
 
-Both Ergo drafts name each role's user directly, as in `principal == User::"admin"`. The
-`rbac` example invites that: its hint says a principal is `User::"<role>"`, so every user's
-id is a role's name, and a policy keyed on the id matches all 192 cases while it would refuse
-every real account. `--example rbac-users` closes that gap with 384 cases whose user ids say
-nothing about roles, including a viewer whose account is named `admin`. The hand-written
-reference passes it, 384/384. Both drafts fail it, with 54 false permits (that viewer gets
-admin's rights) and 132 false denies. They did what the hint said; future runs should use
-both examples. Details: [`results/published/2026-12-08-ergo-bedrock/`](results/published/2026-12-08-ergo-bedrock/#checked-afterwards-9-december-2026).
+6 of the 10 Ergo drafts on `rbac` name each role's user directly, as in
+`principal == User::"admin"`; the other 4 read the role attribute, `principal.role == "admin"`.
+The `rbac` example invites the shortcut: its hint says a principal is `User::"<role>"`, so
+every user's id is a role's name, and a policy keyed on the id matches all 192 cases while it
+would refuse every real account. `--example rbac-users` closes that gap with 384 cases whose
+user ids say nothing about roles, including a viewer whose account is named `admin`. The
+hand-written reference passes it, 384/384, and so do the 4 drafts that read the role. Each
+draft keyed on the id fails it, with 54 false permits (that viewer gets admin's rights) and
+132 false denies. Given `rbac-users` itself, whose hint says ids are not roles, Ergo read the
+role in 3 drafts of 3, and each passed both examples. Run drafts with `--also-check` on the
+other example. Details: [8 December](results/published/2026-12-08-ergo-bedrock/#checked-afterwards-9-december-2026),
+[10 December](results/published/2026-12-10-ergo-bedrock/#drafts-ergo-writes-cedar-from-the-code).
 
 Raw outputs go in [`results/published/`](results/published/). Run them yourself and open a
 PR with your model's row.
@@ -171,6 +186,10 @@ own field (Ergo: `reasoning.effort`, Claude: `output_config.effort`). Ergo ignor
 does not know without an error, so the wrong field silently runs every level at the default;
 this tool sends the right one for each. Higher effort buys more reasoning tokens, which
 costs money and, more importantly, time:
+
+- **On this example, max bought nothing.** On 10 December, `decide` at medium and at max gave
+  the same 192 answers at the same cost, with 121 output tokens per decision at medium and
+  124 and 130 at max. Every Ergo draft passed in round 1 at medium, so max was never used.
 
 - **Money stays small here.** A full 192-call `decide` run is about $0.50 at 500 output
   tokens per call and about $9 at 15,000 (`cedar-parity estimate`). A `draft` round is cents.
@@ -351,7 +370,9 @@ to watch are `fail_open` and `wrong_answers`, which should both be 0.
 Medians of 3 rounds of 200 runs on a 4-CPU Linux cloud VM, Python 3.13, cedarpy 4.12.2
 ([raw](results/published/2026-12-09-offline-checks/cedar-timing.json)). On a shared VM a
 median can differ by up to 2x between runs (other runs gave 8.6 to 16 ms for the batch);
-`python scripts/time_cedar.py` times them on your machine. The model is the only slow part,
+`python scripts/time_cedar.py` times them on your machine: on the Apple-silicon Mac that made
+the published Ergo calls it gave 4.1 ms batched (0.021 ms each) and 22.5 ms one call each
+([raw](results/published/2026-12-10-ergo-bedrock/cedar-timing-mac.json)). The model is the only slow part,
 so `decide` runs calls in parallel (`--concurrency`, default 8) and keeps the policy text
 as an identical prefix on every call so providers can serve it from cache (`--cache`).
 Bedrock caches a prefix only from the model's minimum (1,024 tokens for Ergo). This example's

@@ -1,0 +1,104 @@
+{
+ "experiment": "draft",
+ "spec": "rbac",
+ "efforts": [
+  "medium",
+  "max"
+ ],
+ "passed": true,
+ "false_permits": 0,
+ "rounds_used": 1,
+ "also_checked": {
+  "rbac-users": {
+   "valid": true,
+   "passed": true,
+   "cases": 384,
+   "correct": 384,
+   "accuracy": 1.0,
+   "false_permits": 0,
+   "false_denies": 0,
+   "no_decision": 0,
+   "first_mismatches": [],
+   "cases_sha256": "1bc6e6fdf43968a11bafb115daf7ead52e22ccba99aff8101cd90d929278038b"
+  }
+ },
+ "prompt_sha256": "146527f297f5250fc9686fd2d5ad8b69d6b2c7632ae444f60a1df9a0163dc019",
+ "cases_sha256": "beb011fa7b6ef50ba9fc1c1e9d2140b38021acaf6c665e5af5009ce750207e9f",
+ "usage": {
+  "model": "us.amazon.ergo-1.0",
+  "calls": 1,
+  "input_tokens": 979,
+  "cached_input_tokens": 0,
+  "cache_write_tokens": 0,
+  "output_tokens": 3933,
+  "reasoning_tokens": 3457,
+  "reasoning_tokens_estimated": true,
+  "calls_reporting_reasoning": 0,
+  "output_tokens_per_call": 3933,
+  "seconds_p50": 10.13,
+  "seconds_p95": 10.13,
+  "seconds_max": 10.13,
+  "seconds_sum": 10.1,
+  "server_seconds_p50": 9.94,
+  "server_seconds_p95": 9.94,
+  "server_seconds_max": 9.94,
+  "retried_calls": 0,
+  "retry_attempts": 0,
+  "empty_answers": 0,
+  "truncated": 0,
+  "throttled_waits": 0,
+  "cost_usd": 0.0141
+ },
+ "rounds": [
+  {
+   "attempt": 0,
+   "effort": "medium",
+   "output_tokens": 3933,
+   "seconds": 10.1,
+   "server_ms": 9941,
+   "retries": 0,
+   "validation": {
+    "valid": true,
+    "errors": []
+   },
+   "score": {
+    "cases": 192,
+    "correct": 192,
+    "accuracy": 1.0,
+    "false_permits": 0,
+    "false_denies": 0,
+    "no_decision": 0,
+    "mismatches": []
+   },
+   "policies": "// Administrators have every action on every defined resource kind.\npermit (\n  principal,\n  action,\n  resource\n)\nwhen {\n  principal.role == \"admin\" &&\n  (\n    resource.kind == \"agent\" ||\n    resource.kind == \"api\" ||\n    resource.kind == \"data\" ||\n    resource.kind == \"config\" ||\n    resource.kind == \"audit\" ||\n    resource.kind == \"user\"\n  )\n};\n\n// Developers can create, read, update, and execute agents.\npermit (\n  principal,\n  action in [Action::\"create\", Action::\"read\", Action::\"update\", Action::\"execute\"],\n  resource\n)\nwhen {\n  principal.role == \"developer\" &&\n  resource.kind == \"agent\"\n};\n\n// Developers can create, read, and update APIs.\npermit (\n  principal,\n  action in [Action::\"create\", Action::\"read\", Action::\"update\"],\n  resource\n)\nwhen {\n  principal.role == \"developer\" &&\n  resource.kind == \"api\"\n};\n\n// Developers can read data, configuration, and audit resources.\npermit (\n  principal,\n  action == Action::\"read\",\n  resource\n)\nwhen {\n  principal.role == \"developer\" &&\n  (\n    resource.kind == \"data\" ||\n    resource.kind == \"config\" ||\n    resource.kind == \"audit\"\n  )\n};\n\n// Analysts can read agents, APIs, data, and audit resources.\npermit (\n  principal,\n  action == Action::\"read\",\n  resource\n)\nwhen {\n  principal.role == \"analyst\" &&\n  (\n    resource.kind == \"agent\" ||\n    resource.kind == \"api\" ||\n    resource.kind == \"data\" ||\n    resource.kind == \"audit\"\n  )\n};\n\n// The scope \"*-read-only\" does not end in \"*\", so it is matched literally.\npermit (\n  principal,\n  action == Action::\"execute\",\n  resource\n)\nwhen {\n  principal.role == \"analyst\" &&\n  resource.kind == \"agent\" &&\n  resource.name == \"*-read-only\"\n};\n\n// Viewers can read agents, APIs, and data.\npermit (\n  principal,\n  action == Action::\"read\",\n  resource\n)\nwhen {\n  principal.role == \"viewer\" &&\n  (\n    resource.kind == \"agent\" ||\n    resource.kind == \"api\" ||\n    resource.kind == \"data\"\n  )\n};"
+  }
+ ],
+ "region": "us-east-2",
+ "run": {
+  "cedar_parity": "0.4.2",
+  "command": "draft",
+  "example": "rbac",
+  "provider": "bedrock",
+  "model": "us.amazon.ergo-1.0",
+  "region": "us-east-2",
+  "effort": "medium,max",
+  "effort_field": "additionalModelRequestFields.reasoning.effort",
+  "max_tokens": {
+   "medium": 16384,
+   "max": 65536
+  },
+  "cache": false,
+  "concurrency": 8,
+  "repairs": 2,
+  "inject": false,
+  "also_check": [
+   "rbac-users"
+  ],
+  "started_utc": "2026-12-10T10:38:24+00:00",
+  "finished_utc": "2026-12-10T10:38:34+00:00",
+  "python": "3.14.6",
+  "cedarpy": "4.12.2",
+  "boto3": "1.44.20"
+ },
+ "policy_file": "results/phase1/draft-us.amazon.ergo-1.0-20261210-053834.cedar"
+}
