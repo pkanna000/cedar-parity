@@ -23,23 +23,33 @@ model with full context. A draft passes the parity gate only when every enumerat
 A match shows the policy does what the code does on those cases, not that the code is right.
 
 ```mermaid
-flowchart TD
-    A[Existing authorization code] --> B[LLM drafts Cedar policy]
-    B --> C{Schema valid?}
-    C -->|No| B
-    C -->|Yes| D[Replay enumerated authorization cases]
-    D --> E{100% parity?}
-    E -->|Mismatch| B
-    E -->|Pass| F[Human review and security validation]
-    F -->|Changes required| B
-    F -->|Approved| G[Deploy Cedar policy]
-    G --> H[Deterministic runtime enforcement]
-    classDef authoring fill:#ede9fe,stroke:#8b5cf6,color:#312e81
-    classDef assurance fill:#fff7ed,stroke:#ea580c,color:#7c2d12
-    classDef enforcement fill:#ecfdf5,stroke:#059669,color:#064e3b
-    class B authoring
-    class F assurance
-    class G,H enforcement
+flowchart TB
+    subgraph A["01 · PROBABILISTIC AUTHORING"]
+        direction LR
+        S["Existing authorization code"] --> L["LLM drafts Cedar policy"]
+    end
+    subgraph B["02 · POLICY ASSURANCE"]
+        direction LR
+        V["Schema validation"] --> P["Differential testing"]
+        P --> H["Human review"]
+    end
+    subgraph C["03 · DETERMINISTIC ENFORCEMENT"]
+        direction LR
+        D["Approved Cedar policy"] --> E["Cedar authorization engine"]
+        E --> R["Permit / Deny"]
+    end
+    A --> B
+    B -->|"Approved"| C
+    B -.->|"Revise on failure"| A
+    classDef author fill:#ede9fe,stroke:#8b5cf6,color:#312e81,stroke-width:1.5px
+    classDef assurance fill:#fff7ed,stroke:#ea580c,color:#7c2d12,stroke-width:1.5px
+    classDef runtime fill:#ecfdf5,stroke:#059669,color:#064e3b,stroke-width:1.5px
+    class S,L author
+    class V,P,H assurance
+    class D,E,R runtime
+    style A fill:#f5f3ff,stroke:#a78bfa,color:#312e81
+    style B fill:#fffbeb,stroke:#f59e0b,color:#78350f
+    style C fill:#f0fdf4,stroke:#34d399,color:#064e3b
 ```
 
 The parity gate validates behavioral equivalence over enumerated cases. Human review and
