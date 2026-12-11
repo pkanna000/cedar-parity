@@ -1,7 +1,8 @@
 # Security policy
 
-cedar-parity decides whether authorization policies are safe to ship, so a bug that lets
-a wrong policy pass, or lets an evaluator fail open, is a security bug. Please report it
+cedar-parity checks authorization policy equivalence over enumerated cases; it does not
+certify deployment safety. A bug that lets a mismatching policy pass the configured
+checks, or lets an evaluator fail open, is a security bug. Please report it
 privately.
 
 ## How to report
