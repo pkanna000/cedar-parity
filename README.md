@@ -1,6 +1,6 @@
 # cedar-parity
 
-**Let an LLM write your Cedar policies. Prove them against the code they replace before they ship.**
+**Let an LLM write your Cedar policies. Validate them against the code they replace before they ship.**
 
 [![ci](https://github.com/pkanna000/cedar-parity/actions/workflows/ci.yml/badge.svg)](https://github.com/pkanna000/cedar-parity/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -13,24 +13,37 @@ But a model that is 99% right about authorization is a security bug, not a tool.
 
 `cedar-parity` closes that gap with one rule:
 
-> **The model writes the policy. Cedar decides. Your existing code proves it.**
+> **The model writes the policy. Your existing code checks it. Cedar enforces it.**
 
 Your existing authorization code becomes the answer key. Every policy a model drafts is
 validated against your Cedar schema and replayed against the old code on every case the
 example generates: for the RBAC example, every role, resource kind and action in the code,
 with resource names inside and outside every scope (192 cases). Mismatches go back to the
-model with full context. Nothing ships unless it matches exactly, with zero false permits.
+model with full context. A draft passes the parity gate only when every enumerated case matches, with zero false permits. Human review remains necessary before deployment.
 A match shows the policy does what the code does on those cases, not that the code is right.
 
 ```mermaid
-flowchart LR
-    A[Your auth code] -->|source| M[LLM drafts Cedar]
-    M --> V{Schema valid?}
-    V -- no --> M
-    V -- yes --> O[Replay every case:<br/>Cedar vs your code]
-    O -- mismatches --> M
-    O -- 100% match --> S[Ship .cedar<br/>Cedar decides at runtime]
+flowchart TD
+    A[Existing authorization code] --> B[LLM drafts Cedar policy]
+    B --> C{Schema valid?}
+    C -->|No| B
+    C -->|Yes| D[Replay enumerated authorization cases]
+    D --> E{100% parity?}
+    E -->|Mismatch| B
+    E -->|Pass| F[Human review and security validation]
+    F -->|Changes required| B
+    F -->|Approved| G[Deploy Cedar policy]
+    G --> H[Deterministic runtime enforcement]
+    classDef authoring fill:#ede9fe,stroke:#8b5cf6,color:#312e81
+    classDef assurance fill:#fff7ed,stroke:#ea580c,color:#7c2d12
+    classDef enforcement fill:#ecfdf5,stroke:#059669,color:#064e3b
+    class B authoring
+    class F assurance
+    class G,H enforcement
 ```
+
+The parity gate validates behavioral equivalence over enumerated cases. Human review and
+security validation are separate release controls and are not automated by cedar-parity.
 
 ## 60-second start (no model, no cloud account)
 
@@ -300,7 +313,7 @@ would get through, which is one more reason review stays in the loop.
 
 ## At runtime: Cedar decides which tool calls run
 
-The check proves the policies; at runtime they gate the agent. The model proposes a tool
+The check validates behavioral equivalence on enumerated cases; approved policies gate the agent at runtime. The model proposes a tool
 call, Cedar decides, and only a permitted call runs. A denied call never runs; its reason
 goes back to the model as a tool error.
 
@@ -412,7 +425,7 @@ and a compromised model provider or machine. To report a vulnerability, see
   logic in `check_permission`, rather than as data, adds no cases by itself: add cases for it.
 - `rbac` gives each role one user, whose id is the role's name, so it cannot tell a policy
   that reads the role attribute from one keyed on the user's id. `--example rbac-users` can.
-- It proves the new policy matches the old behaviour, bugs included (finding 1). Whether that
+- It checks whether the new policy matches the old behaviour on enumerated cases, bugs included (finding 1). Whether that
   behaviour is what anyone intended is a separate, reviewed question.
 - Prices in `models.py` are list prices at time of writing; pass `--price IN,OUT`.
   Reasoning tokens are assumed to bill at the output rate.
