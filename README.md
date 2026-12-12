@@ -40,7 +40,7 @@ flowchart TB
     end
     A --> B
     B -->|"Approved"| C
-    B -.->|"Revise on failure"| A
+    A -.-|"Revise on failure: back to 01"| B
     classDef author fill:#ede9fe,stroke:#8b5cf6,color:#312e81,stroke-width:1.5px
     classDef assurance fill:#fff7ed,stroke:#ea580c,color:#7c2d12,stroke-width:1.5px
     classDef runtime fill:#ecfdf5,stroke:#059669,color:#064e3b,stroke-width:1.5px
