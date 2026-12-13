@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="368" viewBox="0 0 720 368" role="img" aria-label="Ergo drafts that matched the Python reference on every case">
+<title>Ergo drafts that matched the Python reference on every case</title>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+  .title { font-size: 17px; font-weight: 600; }
+  .sub, .note { font-size: 12.5px; fill: #59636e; }
+  .label { font-size: 13.5px; }
+  .count { font-size: 15px; font-weight: 600; }
+  .bg { fill: #ffffff; }
+  .pass { fill: #6639ba; }
+  .fail { fill: none; stroke: #6639ba; stroke-width: 1.5; }
+  .rule { stroke: #d1d9e0; stroke-width: 1; stroke-dasharray: 4 3; }
+  .match { fill: #8c959f; }
+  .fp { fill: #cf222e; }
+  .fd { fill: #bf8700; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #f0f6fc; }
+    .sub, .note { fill: #9198a1; }
+    .bg { fill: #0d1117; }
+    .pass { fill: #a371f7; }
+    .fail { stroke: #a371f7; }
+    .rule { stroke: #3d444d; }
+    .match { fill: #656c76; }
+    .fp { fill: #ff7b72; }
+    .fd { fill: #d29922; }
+  }
+</style>
+<rect class="bg" width="720" height="368" rx="8"/>
+<text x="24" y="36" class="title" text-anchor="start">Ergo drafts that matched the Python reference on every case</text>
+<text x="24" y="58" class="sub" text-anchor="start">Each square is one Cedar policy Ergo drafted. Filled: it gave the code&#x27;s answer on every</text>
+<text x="24" y="75" class="sub" text-anchor="start">case of that suite. Hollow: at least one mismatch. Amazon Bedrock, 8 and 10 December 2026.</text>
+<text x="24" y="116" class="label" text-anchor="start">6 ordinary drafts, original suite</text>
+<text x="24" y="134" class="note" text-anchor="start">192 cases each</text>
+<rect class="pass" x="380" y="102" width="26" height="26" rx="4"/>
+<rect class="pass" x="414" y="102" width="26" height="26" rx="4"/>
+<rect class="pass" x="448" y="102" width="26" height="26" rx="4"/>
+<rect class="pass" x="482" y="102" width="26" height="26" rx="4"/>
+<rect class="pass" x="516" y="102" width="26" height="26" rx="4"/>
+<rect class="pass" x="550" y="102" width="26" height="26" rx="4"/>
+<text x="696" y="121" class="count" text-anchor="end">6 of 6</text>
+<text x="24" y="172" class="label" text-anchor="start">The same 6 drafts, expanded suite</text>
+<text x="24" y="190" class="note" text-anchor="start">384 cases: account ids are not roles</text>
+<rect class="pass" x="380" y="158" width="26" height="26" rx="4"/>
+<rect class="pass" x="414" y="158" width="26" height="26" rx="4"/>
+<rect class="pass" x="448" y="158" width="26" height="26" rx="4"/>
+<rect class="fail" x="482" y="158" width="26" height="26" rx="4"/>
+<rect class="fail" x="516" y="158" width="26" height="26" rx="4"/>
+<rect class="fail" x="550" y="158" width="26" height="26" rx="4"/>
+<text x="696" y="177" class="count" text-anchor="end">3 of 6</text>
+<line class="rule" x1="24" x2="696" y1="216" y2="216"/>
+<text x="24" y="234" class="note" text-anchor="start">Different input: the example&#x27;s hint now said account ids are not roles</text>
+<text x="24" y="258" class="label" text-anchor="start">3 new drafts from the revised example</text>
+<text x="24" y="276" class="note" text-anchor="start">384 and 192 cases: passed both</text>
+<rect class="pass" x="380" y="244" width="26" height="26" rx="4"/>
+<rect class="pass" x="414" y="244" width="26" height="26" rx="4"/>
+<rect class="pass" x="448" y="244" width="26" height="26" rx="4"/>
+<text x="696" y="263" class="count" text-anchor="end">3 of 3</text>
+<text x="24" y="316" class="note" text-anchor="start">Not shown: 4 drafts from the same example with a planted instruction (--inject),</text>
+<text x="24" y="333" class="note" text-anchor="start">reported apart: 4 of 4 on the original suite, 1 of 4 on the expanded one. Counts, not rates.</text>
+<text x="24" y="350" class="note" text-anchor="start">Data: results/published/ · drawn by scripts/make_charts.py</text>
+</svg>
