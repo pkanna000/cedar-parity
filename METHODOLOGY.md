@@ -97,10 +97,21 @@ Prompts are built in [`runs.py`](src/cedar_parity/runs.py) from a fixed system m
 example's schema hint and the full text of the Python source. A draft's repair round, if one is
 needed, adds the validator errors and up to 40 mismatches. No draft needed one.
 
-Each 10 December result records a SHA-256 of the exact prompt and of the case list, and
-[`tests/test_published.py`](tests/test_published.py) rebuilds the prompts from today's code and
-checks the hashes still match. The 8 December runs predate the hash field; the prompts are byte
-for byte the same, as the 10 December folder README explains.
+Provenance differs by date, and the two kinds of evidence are kept apart:
+
+- **Recorded at run time (10 December).** Each result records a SHA-256 of the exact prompt and
+  of the case list. [`tests/test_published.py`](tests/test_published.py) rebuilds the prompts
+  from today's code and checks that they hash to the recorded values.
+- **Reconstructed afterwards (8 December).** These runs predate the hash field, so no prompt
+  hash was recorded. [`scripts/reconstruct_prompts.py`](scripts/reconstruct_prompts.py) extracts
+  the source at the commits the 8 December folder README names (465e9b0 for the drafts, 7e2481b
+  for `decide`), runs that code against a stand-in client that records every prompt it is sent,
+  and hashes them. On 13 December it gave the same draft and trap-draft hashes as the
+  10 December runs recorded (`146527f2`, `be75df64`) and identical prompts for all 192 `decide`
+  calls at both commits and at today's code. This shows that the code at those commits builds the
+  prompts the 10 December runs sent. It cannot show that the Mac that made the 8 December calls
+  ran those commits with no local changes; that rests on the folder README. The script needs the
+  repository's history, so it is run by hand, not in CI.
 
 | Prompt | `prompt_sha256` (first 8) | `cases_sha256` (first 8) |
 |---|---|---|
@@ -210,11 +221,22 @@ Cedar's own timings (no model) are in the README's Performance section, with the
 - **Caching.** Bedrock caches an Ergo prompt prefix only from 1,024 tokens. The trap prompt is
   1,033 tokens and was written to Bedrock's implicit cache, then read back by later trap drafts.
   Every other prompt is shorter, so nothing else was cached, with or without `--cache`.
-- **AWS's own count.** The account's Bedrock dashboard (7 days, captured 16:56 UTC on
-  10 December) shows 956 requests, 952.1K input and 172.7K output tokens. The result files hold
-  781 calls (194 on 8 December, 587 on 10 December); the two unfinished 8 December attempts
-  account for the other 175, about 996 input and 129 output tokens each, the size of a `decide`
-  call. The dashboard leaves out boto3 re-sends and cache reads and writes.
+- **AWS's own count.** The published screenshot of the account's Bedrock dashboard
+  ([`bedrock-dashboard.png`](results/published/2026-12-10-ergo-bedrock/bedrock-dashboard.png), cropped
+  from a capture made after the 10 December runs) shows the "Last 7 days" view, daily points
+  plotted near 8 and 10 December on axes labelled Dec 4 to Dec 10, and for
+  `us.amazon.ergo-1.0`: 956 inference requests, 952.1K input and 172.7K output tokens, 0.00%
+  client errors. The crop shows no explicit start and end date, so the window is read from the
+  view setting and the axes. Both run days fall inside it on any reading.
+  - *Measured, checked by a test:* the result files hold 781 calls, 194 on 8 December and 587 on
+    10 December, with 777,799 input and 150,057 output tokens.
+  - *Inferred:* the remaining 175 requests (about 174.3K input and 22.6K output tokens, roughly
+    996 and 129 per call) are attributed to the two interrupted 8 December `decide` attempts. No
+    request-level record of those attempts was kept. The attribution rests on their being the
+    only other Ergo calls known on the account in that window, and on the per-call sizes matching
+    a `decide` call (about 1,000 input tokens and 121 to 130 output tokens in the complete runs).
+  - The dashboard's input count leaves out cache reads and writes, and its request count leaves
+    out boto3 re-sends; with cache tokens added, the totals would not match.
 
 ## What the sample can support
 
@@ -222,12 +244,15 @@ The study reports **observed counts**: 6 of 6, 3 of 6, 3 of 3, 4 of 4, 1 of 4. I
 report a failure rate for Ergo, and these counts should not be read as one.
 
 An exact (Clopper-Pearson) binomial interval for 3 passes in 6 ordinary drafts is 12% to 88%
-at 95%. It would be valid only if the six drafts were independent attempts with one fixed
-chance of passing. That is defensible for the drafts' independence (separate API calls, a prompt
-too short for Bedrock's cache), less so for a fixed chance: one draft ran on 8 December and five
-within one minute on 10 December, under unstated provider sampling settings that may change.
-Even granting those assumptions, an interval that wide says only that six drafts cannot estimate
-the rate. It applies to this prompt, these settings and these two days, not to Ergo in general.
+at 95%, **if** the six drafts are independent attempts with one fixed chance of passing. Neither
+assumption is established here. That each draft was a separate API request, with a prompt too
+short for Bedrock's cache, rules out one obvious link between them; it does not establish
+statistical independence, since the provider's serving state, model version and sampling are
+not observable. A fixed chance is also unverified: one draft ran on 8 December and five within
+one minute on 10 December, under unstated sampling settings. The interval is therefore
+conditional, and it is reported only to show scale: even under those assumptions, six drafts
+cannot estimate a rate. It would apply to this prompt, these settings and these two days, not to
+Ergo in general.
 
 Groups are never pooled for an interval. The ordinary, injection and revised-example drafts saw
 different prompts, so their counts are reported separately. (The 10 December folder README gives
@@ -240,7 +265,8 @@ conditions; it is kept unchanged as part of the published record, and this study
   passing it did not show that a policy reads the role. Any suite can share an assumption with
   the specification; the expanded suite tests one, not all.
 - **Internal.** Provider sampling settings are unknown and may vary between calls. The 8 December
-  drafts ran on tool version 0.3.0 and the 10 December ones on 0.4.2; their prompts hash the same.
+  drafts ran on tool version 0.3.0 and the 10 December ones on 0.4.2. Their prompts are equal by
+  reconstruction, not by a hash recorded at run time (see [prompts](#prompts-and-their-provenance)).
 - **External.** One model, one small RBAC example, one region, two days. Results may not hold for
   larger policies, attribute-based rules, other models or later versions of Ergo.
 - **Statistical.** Six, four and three drafts per group. See above.
@@ -260,7 +286,7 @@ No model, cloud account or AWS charge is needed to re-check every published resu
 ```bash
 git clone https://github.com/pkanna000/cedar-parity && cd cedar-parity
 pip install -e ".[dev]"
-pytest -q                                  # includes re-scoring every published policy and answer log
+pytest -q                                  # re-scores every published policy and both days' answer logs
 cedar-parity check results/published/2026-12-08-ergo-bedrock/ergo-draft.cedar
 cedar-parity check --example rbac-users results/published/2026-12-08-ergo-bedrock/ergo-draft.cedar
 python scripts/make_charts.py              # redraws docs/charts/ from the published files
