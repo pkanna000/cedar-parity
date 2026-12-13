@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+# The jobs only check out and test the code; the token needs nothing more than read access.
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
