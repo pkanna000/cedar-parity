@@ -124,3 +124,20 @@ def test_the_result_files_add_up_to_aws_own_count():
 
     assert totals(RUNS) == (587, 584_600, 115_091)
     assert totals(RUNS.parent / "2026-12-08-ergo-bedrock") == (194, 193_199, 34_966)
+
+
+def test_the_8_december_decide_answer_log_gives_the_code_s_answer_on_all_192_cases():
+    # The 8 December log predates the prompt and case hashes, so it is checked by case label alone.
+    folder = RUNS.parent / "2026-12-08-ergo-bedrock"
+    [path] = sorted(folder.glob("decide-*.json"))
+    result = json.loads(path.read_text())
+    log = folder / Path(result["answers_file"]).name
+    header, *answers = [json.loads(line) for line in log.open()]
+    assert header["run"] == {"spec": "rbac", "model": "us.amazon.ergo-1.0", "effort": "max"}
+    spec = RBACSpec()
+    truth = {case.label: spec.expected(case) for case in spec.cases()}
+    assert len(answers) == 192 and {a["case"]: a["decision"] for a in answers} == truth
+    assert not any(a["no_answer"] or a["truncated"] for a in answers)
+    assert sum(truth.values()) == 78 and len(truth) - sum(truth.values()) == 114
+    assert result["complete"] and result["score"]["correct"] == 192
+    assert result["score"]["false_permits"] == result["score"]["false_denies"] == result["score"]["no_decision"] == 0

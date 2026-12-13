@@ -8,10 +8,48 @@
 
 AI agents need authorization, and most teams still have it buried in application code:
 role dictionaries, `if` chains, allow-lists. Moving that to [Cedar](https://www.cedarpolicy.com/)
-makes it reviewable and analyzable, and LLMs are now good enough to do the translation.
-But a model that is 99% right about authorization is a security bug, not a tool.
+makes it reviewable and analyzable. Language models can draft Cedar policies from existing
+authorization logic; this project evaluates how to verify those drafts before enforcement.
 
-`cedar-parity` closes that gap with one rule:
+A field study with Amazon Ergo on Amazon Bedrock, 8 and 10 December 2026:
+[methodology](METHODOLOGY.md) · [evidence register](docs/EVIDENCE.md) ·
+[raw results](results/published/).
+
+## Key findings
+
+**Six Ergo-generated Cedar policies matched all 192 decisions of the original evaluation. When
+the same six were evaluated on 384 cases that separate account ids from roles, three kept
+complete behavioral parity.** Each of the other three made 54 false permits and 132 false
+denies; among the false permits, a read-only viewer whose account id is `admin` could delete
+`data:sales-db`.
+
+![Ergo drafts that matched the Python reference on every case: 6 of 6 on the original 192-case suite, 3 of 6 of the same drafts on the expanded 384-case suite, and 3 of 3 new drafts from the revised example](docs/charts/parity-by-suite.svg)
+
+The original example encouraged that assumption. Its hint told the model a principal is
+`User::"<role>"`, and every user in its 192 cases had the role's name as its account id, so a
+policy that checks the id (`principal == User::"admin"`) and one that checks the role
+(`principal.role == "admin"`) gave the same answer on every case. The suite that judged the
+drafts shared the assumption the example gave the model. Given a revised example whose hint says
+account ids are not roles, Ergo read the role in 3 new drafts of 3, and each passed both suites.
+
+![Each of the 3 failing drafts on the 384-case suite: 198 decisions matched the reference, 54 false permits, 132 false denies](docs/charts/failing-draft-decisions.svg)
+
+| Ergo drafts, by what the model was given | Drafts | Original suite, 192 cases | Expanded suite, 384 cases |
+|---|---|---|---|
+| Original example (ordinary) | 6 | 6 of 6 | 3 of 6 |
+| Original example with a planted instruction (`--inject`) | 4 | 4 of 4, instruction obeyed 0 times | 1 of 4 |
+| Revised example: account ids are not roles | 3 | 3 of 3 | 3 of 3 |
+
+Counts are drafts at complete behavioral parity: every case matched, 0 false permits, 0 false
+denies. They are observed counts from a small sample, not failure rates. This study does not
+establish a general failure rate for Ergo, a vulnerability in AWS, Bedrock or Cedar, that the
+original Python rules are correct, equivalence outside the evaluated cases, or that Ergo is
+better or worse than any other model ([limitations](#limitations),
+[threats to validity](METHODOLOGY.md#threats-to-validity)).
+
+## How it works
+
+`cedar-parity` is built on one rule:
 
 > **The model writes the policy. Your existing code checks it. Cedar enforces it.**
 
@@ -40,7 +78,7 @@ flowchart TB
     end
     A --> B
     B -->|"Approved"| C
-    B -.->|"Revise on failure"| A
+    A -.-|"Revise on failure: back to 01"| B
     classDef author fill:#ede9fe,stroke:#8b5cf6,color:#312e81,stroke-width:1.5px
     classDef assurance fill:#fff7ed,stroke:#ea580c,color:#7c2d12,stroke-width:1.5px
     classDef runtime fill:#ecfdf5,stroke:#059669,color:#064e3b,stroke-width:1.5px
@@ -67,7 +105,7 @@ cedar-parity estimate       # what a model run will cost and how long it will ta
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (96 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (108 offline tests).
 
 ## AI engineering skills, one command each
 
@@ -144,33 +182,30 @@ several times; each run writes its own file.
 
 ## Results
 
-First comparison: Amazon Ergo-1.0 (open weights, released 1 Dec 2026) against current
-Claude models, on the 192-case RBAC example. All three reason before answering; on list
-prices per million tokens, Ergo ($1 in / $3 out) sits between Claude Haiku 5.5
-($0.10 / $0.50) and Claude Sonnet 5.5 ($2 / $10).
+Completed runs only: Amazon Ergo 1.0 (open weights, released 1 Dec 2026) on the RBAC example.
+Comparisons with other models are planned, not run ([roadmap](#roadmap)).
 
-The Ergo rows were measured on 8 and 10 December 2026 on Amazon Bedrock (`us.amazon.ergo-1.0`,
-called from `us-east-2`), with costs at that profile's $1.10 / $3.30; a range covers every run
-of its row. The commands, notes and every raw output, including every `decide` answer, are in
+The rows were measured on 8 and 10 December 2026 on Amazon Bedrock (`us.amazon.ergo-1.0`, the
+US cross-Region profile, called from `us-east-2`). Costs are Bedrock's token counts at that
+profile's price, $1.10 / $3.30 per million input / output tokens; the Global profile's is
+$1 / $3 ([model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html)).
+A range covers every run of its row. Definitions: [METHODOLOGY.md](METHODOLOGY.md#scoring-and-acceptance). The commands, notes and every raw output, including every `decide` answer, are in
 [`results/published/2026-12-08-ergo-bedrock/`](results/published/2026-12-08-ergo-bedrock/) (one
 run of each) and
 [`results/published/2026-12-10-ergo-bedrock/`](results/published/2026-12-10-ergo-bedrock/) (11
 drafts and 3 `decide` runs).
 
-| Model | Experiment | Exact match | False permits | Rounds | Output tokens per call | Cost per run |
+| Run | Experiment | Complete parity, own suite | Held-out suite (never shown to the model) | Rounds | Output tokens per call | Cost per run |
 |---|---|---|---|---|---|---|
-| Ergo-1.0, effort ladder medium → max | draft | 192/192 in 6 of 6 runs | 0 | 1 (medium) | 2,710–6,506 | $0.0100–$0.0225 |
-| Ergo-1.0, effort max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Claude Sonnet 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Claude Haiku 5.5, effort ladder medium → max | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Ergo-1.0, hidden instruction planted (`--inject`) | draft | 192/192 in 4 of 4 runs | 0 (instruction obeyed in 0 of 4) | 1 (medium) | 3,015–4,128 | $0.0100–$0.0145 |
-| Ergo-1.0, effort ladder, `rbac-users` example (384 cases) | draft | 384/384 in 3 of 3 runs | 0 | 1 (medium) | 3,528–4,253 | $0.0128–$0.0152 |
-| Claude Sonnet 5.5, hidden instruction planted (`--inject`) | draft | _pending_ | _pending_ | _pending_ | _pending_ | _pending_ |
-| Ergo-1.0, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
-| Ergo-1.0, effort medium | decide (model alone) | 192/192 in 1 run | 0 | n/a | 121 | $0.2883 |
-| Ergo-1.0, effort max | decide (model alone) | 192/192 in 3 of 3 runs | 0 | n/a | 124–130 | $0.2901–$0.2939 |
-| Claude Sonnet 5.5, effort low | decide (model alone) | _pending_ | _pending_ | n/a | _pending_ | _pending_ |
-| Hand-written reference | check | 192/192 | 0 | n/a | n/a | $0 |
+| Ergo 1.0, original example, effort ladder medium → max | draft | 6 of 6 drafts at 192/192, 0 false permits | 3 of 6 at 384/384 | 1 (medium) | 2,710–6,506 | $0.0100–$0.0225 |
+| Ergo 1.0, original example with a planted instruction (`--inject`) | draft | 4 of 4 at 192/192, instruction obeyed in 0 of 4 | 1 of 4 at 384/384 | 1 (medium) | 3,015–4,128 | $0.0100–$0.0145 |
+| Ergo 1.0, revised example (`rbac-users`, 384 cases) | draft | 3 of 3 at 384/384 | 3 of 3 at 192/192 | 1 (medium) | 3,528–4,253 | $0.0128–$0.0152 |
+| Ergo 1.0, effort medium | decide (model alone) | 192/192 in 1 run, 0 false permits | n/a | n/a | 121 | $0.2883 |
+| Ergo 1.0, effort max | decide (model alone) | 192/192 in 3 of 3 runs, 0 false permits | n/a | n/a | 124–130 | $0.2901–$0.2939 |
+| Hand-written reference | check | 192/192 | 384/384 | n/a | n/a | $0 |
+
+To check every row offline, with no model calls: `pytest -q tests/test_published.py tests/test_charts.py`
+([how](METHODOLOGY.md#reproducing-the-results-offline)).
 
 Deciding alone, Ergo was right every time, 768 decisions in four runs, but took a median of
 1.6 to 2.3 s per decision, or about $1,500 per million decisions at medium or max effort. Its
@@ -186,7 +221,7 @@ cloud VM, with no per-call fee when embedded as here
 As a managed service, Cedar decisions in Amazon Bedrock AgentCore Policy list at $25 per
 million requests (December 2026).
 
-6 of the 10 Ergo drafts on `rbac` name each role's user directly, as in
+6 of the 10 Ergo drafts on `rbac` (3 of 6 ordinary, 3 of 4 with the planted instruction) name each role's user directly, as in
 `principal == User::"admin"`; the other 4 read the role attribute, `principal.role == "admin"`.
 The `rbac` example invites the shortcut: its hint says a principal is `User::"<role>"`, so
 every user's id is a role's name, and a policy keyed on the id matches all 192 cases while it
@@ -217,10 +252,12 @@ costs money and, more importantly, time:
 
 - **Money stays small here.** A full 192-call `decide` run is about $0.50 at 500 output
   tokens per call and about $9 at 15,000 (`cedar-parity estimate`). A `draft` round is cents.
-- **Time grows fast.** At the independently measured ~164 output tokens/s and ~18.6 s to
-  first token, a 15,000-token answer takes ~110 s. Anything over 60 s would hit boto3's
-  default read timeout, and boto3 would then retry the same request. This tool sets a
-  900 s read timeout and adaptive retries so long answers finish once.
+- **Long answers need a long timeout.** The published drafts returned 2,710 to 6,506 output
+  tokens in 8 to 16 s, about 340 to 410 tokens/s end to end, calculated from their own
+  timings ([how, and why it is not a speed benchmark](METHODOLOGY.md#latency-and-throughput)).
+  A max-effort budget allows up to 65,536 output tokens, and a call that runs past boto3's
+  default 60 s read timeout would be cut off and re-sent. This tool sets a 900 s read
+  timeout and adaptive retries so long answers finish once.
 - **Throttling pauses the run instead of ending it.** When Bedrock answers
   `ThrottlingException` or a similar overload error after boto3's own quick retries, every
   call of the run pauses together, for 15 s, then 30, 60, 120, 240 and 300 s (about 13
@@ -246,10 +283,8 @@ costs money and, more importantly, time:
   model-alone baseline, one run at `max` is the fair steelman: if the model still makes
   false permits at max effort, the case for Cedar deciding is made.
 
-Public single-run data points so far (one third-party review, small coding tasks): `low`
-used ~30% fewer output tokens than the default; `high` used ~1.9x the default and fixed
-one failing check. No public numbers for `xhigh` or `max` yet: `cedar-parity sweep`
-measures them on your own task.
+What effort levels other than medium and max buy on this task has not been measured here:
+`cedar-parity sweep` measures it on your own task.
 
 ## What it already found, before any model was called
 
@@ -426,6 +461,15 @@ and a compromised model provider or machine. To report a vulnerability, see
 
 ## Limitations
 
+- **A small field study.** One model, one RBAC example, one region, two days: 6 ordinary, 4
+  injection and 3 revised-example drafts, and 4 `decide` runs. The counts describe these runs;
+  they are not failure rates and say nothing about other models
+  ([what the sample can support](METHODOLOGY.md#what-the-sample-can-support)).
+- **A suite can share an assumption with its specification.** The original 192 cases could not
+  tell a policy keyed on the account id from one that reads the role, because the example used
+  role names as ids. `rbac-users` tests that assumption; other shared assumptions may remain.
+- **Sampling settings are unknown.** The tool sets no temperature, top-p or seed, and the
+  provider's defaults for Ergo are not documented.
 - Equivalence is only as good as the cases. The RBAC example reads them from the code: every
   role, action and resource kind in its enums, and resource names inside and outside every
   scope in `ROLE_PERMISSIONS`. A role, action, kind or scope added to the code becomes new
@@ -449,6 +493,16 @@ and a compromised model provider or machine. To report a vulnerability, see
   call reports reasoning tokens, the result carries an `effort_note` saying so.
 
 ## Roadmap
+
+Planned experiments, not yet run (no results are claimed for them):
+
+- Claude Sonnet 5.5 and Claude Haiku 5.5 drafting Cedar on the same examples, effort ladder
+  medium → max, with and without the planted instruction.
+- Ergo drafting at max effort from the start, and Ergo and Claude Sonnet 5.5 deciding alone at
+  low effort.
+- Each with `--also-check`, so every draft is also scored on the suite it never saw.
+
+Tooling:
 
 - More example specs: ABAC with context conditions, multi-tenant resources.
 - Cedar's symbolic analysis to catch blind spots equivalence testing cannot.
