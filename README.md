@@ -96,7 +96,7 @@ security validation are separate release controls and are not automated by cedar
 ## 60-second start (no model, no cloud account)
 
 ```bash
-pip install "cedar-parity @ git+https://github.com/pkanna000/cedar-parity"
+pip install cedar-parity
 
 cedar-parity check          # reference Cedar port vs the Python engine: 192/192 in ~12 ms
 cedar-parity redteam        # a naive "Cedar-compatible" matcher vs real Cedar: 9 of 14 fail open
@@ -105,7 +105,7 @@ cedar-parity estimate       # what a model run will cost and how long it will ta
 cedar-parity agent-demo     # at runtime: Cedar runs 2 of an agent's 4 tool calls, blocks 2 injected ones
 ```
 
-For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (108 offline tests).
+For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest -q` (113 offline tests).
 
 ## AI engineering skills, one command each
 
@@ -128,7 +128,7 @@ For development: `git clone`, then `pip install -e ".[dev,bedrock]"` and `pytest
 Any Bedrock model, or any OpenAI-compatible endpoint (OpenRouter, LiteLLM, vLLM, SGLang).
 
 ```bash
-pip install "cedar-parity[bedrock] @ git+https://github.com/pkanna000/cedar-parity"
+pip install "cedar-parity[bedrock]"
 
 # AWS sign-in: `aws login` (console credentials), `aws sso login`, or keys from `aws configure`.
 # Region: --region, else AWS_REGION, else your AWS profile's region, else us-east-1.

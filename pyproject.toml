@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cedar-parity"
-version = "0.4.2"
-description = "Let an LLM write your Cedar policies. Prove them against the code they replace before they ship."
+version = "0.4.3"
+description = "Let an LLM turn your authorization code into Cedar policies, then check them against that code, case by case, before they ship."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -13,6 +13,20 @@ license-files = ["LICENSE"]
 authors = [{ name = "pkanna000" }]
 keywords = ["cedar", "authorization", "llm", "ai-agents", "governance", "policy-as-code", "bedrock", "ergo"]
 dependencies = ["cedarpy>=4.12.0"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/pkanna000/cedar-parity"
+Documentation = "https://github.com/pkanna000/cedar-parity/blob/main/METHODOLOGY.md"
+Issues = "https://github.com/pkanna000/cedar-parity/issues"
+Changelog = "https://github.com/pkanna000/cedar-parity/releases"
 
 [project.optional-dependencies]
 # boto3 1.41+ with the AWS CRT reads `aws login` credentials
