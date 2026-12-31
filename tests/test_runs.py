@@ -6,7 +6,7 @@ import pytest
 
 from cedar_parity.models import Client, EmptyAnswer
 from cedar_parity.runs import ResumeMismatch, decide, draft, parse_decision
-from cedar_parity.specs import RBACSpec
+from cedar_parity.specs import RBACSpec, RBACUsersSpec
 
 SPEC = RBACSpec()
 REFERENCE = SPEC.reference.read_text()
@@ -50,6 +50,19 @@ def test_repair_round_keeps_source_and_feeds_back_mismatches():
     assert SOURCE.strip() in repair_prompt  # full context, not only the previous answer
     assert "report-read-only" in repair_prompt  # the mismatch was fed back
     assert repair_prompt.startswith(client.calls[0][2])  # same prefix: cacheable
+
+
+def test_a_draft_whose_forbid_fails_to_evaluate_goes_back_for_repair():
+    broken = REFERENCE + "\nforbid (principal, action, resource) when { 9223372036854775807 + 1 > 0 };\n"
+    client = FakeClient([fenced(broken), fenced(REFERENCE)])
+    out = draft(SPEC, client, repairs=1)
+    assert out["rounds"][0]["score"]["accuracy"] == 1.0  # every decision matched, and it still failed
+    assert out["passed"] and out["rounds_used"] == 2
+    assert "integer overflow" in client.calls[1][2]  # the model is told why
+
+    held_out = draft(SPEC, FakeClient([fenced(broken)]), repairs=0, also=[RBACUsersSpec()])["also_checked"]
+    assert held_out["rbac-users"]["accuracy"] == 1.0 and not held_out["rbac-users"]["passed"]
+    assert held_out["rbac-users"]["evaluation_errors"] == 384
 
 
 def test_effort_ladder_escalates_only_when_needed():
@@ -273,8 +286,6 @@ def test_resume_refuses_a_log_that_cannot_say_what_it_answered(tmp_path):
 def test_a_draft_is_also_scored_on_cases_the_model_never_sees():
     from pathlib import Path
 
-    from cedar_parity.specs import RBACUsersSpec
-
     published = Path(__file__).resolve().parents[1] / "results/published/2026-12-08-ergo-bedrock/ergo-draft.cedar"
     client = FakeClient([fenced(published.read_text())])  # Ergo's draft: keys on the user id
     out = draft(SPEC, client, also=[RBACUsersSpec(), RBACSpec()])
@@ -292,8 +303,6 @@ def test_a_draft_is_also_scored_on_cases_the_model_never_sees():
 
 
 def test_an_unanswered_draft_has_nothing_to_also_check():
-    from cedar_parity.specs import RBACUsersSpec
-
     class Silent(FakeClient):
         def ask(self, system, prompt, effort=None, cache=False):
             raise EmptyAnswer("no text")

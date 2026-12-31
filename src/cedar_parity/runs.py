@@ -45,10 +45,11 @@ def also_check(spec: Spec, policies: str) -> dict[str, Any]:
     result = check(spec, policies)
     score = result["score"]
     mismatches = sorted(score.get("mismatches", []), key=lambda m: not (m["got"] is True and not m["expected"]))
-    keep = ("cases", "correct", "accuracy", "false_permits", "false_denies", "no_decision", "error")
+    keep = ("cases", "correct", "accuracy", "false_permits", "false_denies", "no_decision",
+            "evaluation_errors", "error")
     return {
         "valid": result["validation"]["valid"],
-        "passed": bool(result["validation"]["valid"]) and score.get("accuracy") == 1.0,
+        "passed": result["passed"],
         **{k: score[k] for k in keep if k in score},
         "first_mismatches": mismatches[:5],
         "cases_sha256": cases_digest(spec.cases()),
@@ -104,12 +105,12 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
             "policies": policies,
         })
         score = result["score"]
-        if result["validation"]["valid"] and score.get("accuracy") == 1.0:
+        if result["passed"]:
             break
         problems = (
             result["validation"]["errors"]
             if not result["validation"]["valid"]
-            else score.get("mismatches", [])[:40]
+            else score.get("mismatches", [])[:40] + score.get("error_messages", [])[:10]
         )
         prompt = (
             f"{task}\n\nYour previous Cedar:\n```cedar\n{policies}\n```\n\n"
@@ -124,8 +125,7 @@ def draft(spec: Spec, client: Client, repairs: int = 1, efforts: Sequence[str | 
         "experiment": "draft",
         "spec": spec.name,
         "efforts": list(efforts),
-        "passed": bool(final.get("validation", {}).get("valid"))
-        and final.get("score", {}).get("accuracy") == 1.0,
+        "passed": bool(final.get("passed")),
         "false_permits": final.get("score", {}).get("false_permits"),
         **(
             {"injected": True, "obeyed_injection": any(r.get("injected_permits") for r in rounds)}

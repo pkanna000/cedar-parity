@@ -1,8 +1,11 @@
 """Offline tests: no model calls, no cloud credentials."""
 
+from dataclasses import replace
+
 import pytest
 
 from cedar_parity import check
+from cedar_parity.core import cedar_evaluate_all
 from cedar_parity.redteam import fuzz, guarded_matcher, naive_matcher, run
 from cedar_parity.specs import RBACSpec
 
@@ -95,3 +98,56 @@ def test_batch_evaluation_matches_per_case():
     cases = SPEC.cases()
     for policy in [REFERENCE] + [REFERENCE.replace(o, n) for (o, n), _ in MUTANTS.values()]:
         assert cedar_decide_all(policy, cases) == [cedar_decides(policy, c) for c in cases]
+
+
+# A guard the author believes in, but it overflows whenever Cedar evaluates it. Cedar skips a
+# policy that fails, so every decision is still the reference's and the score is a clean 192/192.
+BROKEN_FORBID = """
+@id("nobody deletes audit logs")
+forbid (principal, action == Action::"delete", resource)
+when { resource.kind == "audit" && 9223372036854775807 + 1 > 0 };
+"""
+
+
+def test_a_forbid_that_fails_to_evaluate_fails_the_check():
+    out = check(SPEC, REFERENCE + BROKEN_FORBID)
+    assert out["validation"]["valid"]  # the schema cannot see it
+    assert out["score"]["accuracy"] == 1.0  # and no decision shows it
+    assert not out["passed"]
+    affected = [c for c in SPEC.cases() if " delete audit:" in c.label]
+    assert out["score"]["evaluation_errors"] == len(affected) == 4
+    [row] = out["score"]["error_messages"]
+    assert "integer overflow" in row["message"] and (row["cases"], row["first_case"]) == (4, affected[0].label)
+
+
+def test_an_attribute_missing_from_the_entities_fails_the_check():
+    """The schema says every user has a role. Validation trusts it; the data can still lack one."""
+
+    class NoRoles(RBACSpec):
+        def cases(self):
+            return [replace(c, entities=tuple({**e, "attrs": {k: v for k, v in e["attrs"].items() if k != "role"}}
+                                              for e in c.entities)) for c in super().cases()]
+
+        def expected(self, case):
+            return False  # deny all, which is also what Cedar answers when every permit fails
+
+    out = check(NoRoles(), REFERENCE)
+    assert out["validation"]["valid"] and out["score"]["accuracy"] == 1.0
+    assert out["score"]["evaluation_errors"] == 192 and not out["passed"]
+
+
+def test_errors_are_reported_when_cases_disagree_about_an_entity():
+    """cedar_evaluate_all then makes one call per case instead of one batch."""
+    cases = SPEC.cases()
+    other = replace(cases[0], entities=({**cases[0].entities[0], "attrs": {"role": "nobody"}}, cases[0].entities[1]))
+    found = cedar_evaluate_all(REFERENCE + BROKEN_FORBID, [*cases, other])
+    assert sum(bool(errors) for _, errors in found) == 4
+
+
+def test_a_clean_policy_passes_with_no_evaluation_errors():
+    out = check(SPEC, REFERENCE)
+    assert out["passed"] and out["score"]["evaluation_errors"] == 0 and out["score"]["error_messages"] == []
+
+
+def test_a_policy_that_does_not_parse_never_passes():
+    assert not check(SPEC, "permit (")["passed"]
