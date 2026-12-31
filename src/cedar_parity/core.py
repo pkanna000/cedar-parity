@@ -97,7 +97,15 @@ def _uid(entity: dict[str, Any]) -> tuple[str, str]:
 
 
 def cedar_decide_all(policies: str, cases: Sequence[Case]) -> list[bool]:
-    """Decide every case with real Cedar.
+    """Decide every case with real Cedar."""
+    return [allowed for allowed, _ in cedar_evaluate_all(policies, cases)]
+
+
+def cedar_evaluate_all(policies: str, cases: Sequence[Case]) -> list[tuple[bool, list[str]]]:
+    """Decide every case with real Cedar, and say which errors Cedar met on the way.
+
+    Cedar skips a policy that fails while it is evaluated and decides from the others, so a
+    failing ``forbid`` lets a ``permit`` through. The decision alone does not show that.
 
     Parses the policy set once and evaluates all requests in one batch when the cases'
     entities agree with each other (about 5x faster on the RBAC example). Falls back to
@@ -108,10 +116,11 @@ def cedar_decide_all(policies: str, cases: Sequence[Case]) -> list[bool]:
         for entity in case.entities:
             key = _uid(entity)
             if key in merged and merged[key] != entity:
-                return [cedar_decides(policies, c) for c in cases]
+                results = [cedarpy.is_authorized(c.request(), policies, list(c.entities)) for c in cases]
+                return [(r.allowed, list(r.diagnostics.errors)) for r in results]
             merged[key] = entity
     results = cedarpy.is_authorized_batch([c.request() for c in cases], policies, list(merged.values()))
-    return [r.allowed for r in results]
+    return [(r.allowed, list(r.diagnostics.errors)) for r in results]
 
 
 def validate(policies: str, schema: str) -> dict[str, Any]:
@@ -165,12 +174,33 @@ def score(spec: Spec, decide: Callable[[Case], bool]) -> dict[str, Any]:
     return score_decisions(spec, cases, [decide(c) for c in cases])
 
 
+def _evaluation_errors(cases: Sequence[Case], errors: Sequence[Sequence[str]]) -> dict[str, Any]:
+    """How many cases met an error, and each distinct message with its count and first case."""
+    messages: dict[str, dict[str, Any]] = {}
+    for case, found in zip(cases, errors, strict=True):
+        for message in dict.fromkeys(found):
+            row = messages.setdefault(message, {"message": message, "cases": 0,
+                                                "first_case": case.label or case.request()})
+            row["cases"] += 1
+    return {"evaluation_errors": sum(1 for found in errors if found), "error_messages": list(messages.values())}
+
+
 def check(spec: Spec, policies: str) -> dict[str, Any]:
-    """Validate and score a policy set. Scores even when validation fails, if Cedar can parse it."""
+    """Validate and score a policy set. Scores even when validation fails, if Cedar can parse it.
+
+    ``passed`` is the verdict: the policies are valid, every decision matches, and no policy
+    failed on any case. The last part is separate because a matching decision can hide a
+    failure: Cedar skips a ``forbid`` that fails, so a guard that never works still scores
+    100% when the existing code has no such rule. ``score["evaluation_errors"]`` counts the
+    cases on which Cedar reported an error, and ``score["error_messages"]`` says which.
+    """
     validation = validate(policies, spec.schema)
     cases = spec.cases()
     try:
-        result = score_decisions(spec, cases, cedar_decide_all(policies, cases))
+        evaluated = cedar_evaluate_all(policies, cases)
+        result = score_decisions(spec, cases, [allowed for allowed, _ in evaluated])
+        result.update(_evaluation_errors(cases, [errors for _, errors in evaluated]))
     except Exception as exc:  # noqa: BLE001
         result = {"error": str(exc)}
-    return {"validation": validation, "score": result}
+    passed = validation["valid"] and result.get("accuracy") == 1.0 and not result["evaluation_errors"]
+    return {"passed": passed, "validation": validation, "score": result}

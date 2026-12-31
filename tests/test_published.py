@@ -40,6 +40,7 @@ def decides():
 def scored(spec_name, policy):
     out = check(SPECS[spec_name], policy)
     assert out["validation"]["valid"], out["validation"]
+    assert out["score"]["evaluation_errors"] == 0, out["score"]["error_messages"]
     s = out["score"]
     return s["correct"], s["cases"], s["false_permits"], s["false_denies"]
 
@@ -141,3 +142,12 @@ def test_the_8_december_decide_answer_log_gives_the_code_s_answer_on_all_192_cas
     assert sum(truth.values()) == 78 and len(truth) - sum(truth.values()) == 114
     assert result["complete"] and result["score"]["correct"] == 192
     assert result["score"]["false_permits"] == result["score"]["false_denies"] == result["score"]["no_decision"] == 0
+
+
+def test_no_published_policy_fails_to_evaluate_on_any_case():
+    policies = sorted(RUNS.parent.rglob("*.cedar"))
+    assert len(policies) == 13  # 2 drafts from 8 December, 11 from 10 December
+    for path in policies:
+        for spec in SPECS.values():
+            score = check(spec, path.read_text())["score"]
+            assert score["evaluation_errors"] == 0, (path.name, score["error_messages"])

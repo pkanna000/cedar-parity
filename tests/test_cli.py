@@ -135,6 +135,14 @@ def test_an_effort_a_bedrock_model_would_drop_is_refused_before_any_call(tmp_pat
     assert not list(tmp_path.iterdir())  # no result saved under a level that was never sent
 
 
+def test_check_exits_1_and_says_why_when_a_policy_fails_to_evaluate(tmp_path, capsys):
+    policy = tmp_path / "mine.cedar"
+    broken = "\nforbid (principal, action, resource) when { 9223372036854775807 + 1 > 0 };\n"
+    policy.write_text(SPECS["rbac"]().reference.read_text() + broken)
+    assert cli.main(["--results", str(tmp_path / "out"), "check", str(policy)]) == 1
+    assert "a policy failed while Cedar evaluated it, on 192 of 192 cases" in capsys.readouterr().err
+
+
 def test_estimate_says_when_it_assumes_a_price(tmp_path, capsys):
     assert cli.main(["--results", str(tmp_path), "estimate", "--model", "us.anthropic.claude-opus-4-8"]) == 0
     assert "no list price" in capsys.readouterr().err

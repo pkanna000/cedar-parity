@@ -283,6 +283,11 @@ def _known_error(exc: Exception, args) -> str | None:
     return f"{name}: {exc}"
 
 
+def _failed_on(score: dict) -> str:
+    n = score.get("evaluation_errors")
+    return f", and a policy failed to evaluate on {n}" if n else ""
+
+
 def _model_run(args, spec, runs) -> tuple[dict, bool]:
     """draft, decide or sweep against a live model."""
     if args.cmd == "draft":
@@ -292,6 +297,7 @@ def _model_run(args, spec, runs) -> tuple[dict, bool]:
         for name, held_out in out.get("also_checked", {}).items():
             print(f"also checked on {name}: {held_out.get('correct')} of {held_out.get('cases')} cases right,"
                   f" {held_out.get('false_permits')} false permits, {held_out.get('false_denies')} false denies"
+                  f"{_failed_on(held_out)}"
                   " (the model never saw these cases)", file=sys.stderr)
         ok = out["passed"]
     elif args.cmd == "decide":
@@ -388,7 +394,12 @@ def main(argv: list[str] | None = None) -> int:
         spec = SPECS[args.example]()
         path = args.policy or spec.reference
         out = {"experiment": "check", "spec": spec.name, "policy": _shown(path, spec), **check(spec, path.read_text())}
-        ok = out["validation"]["valid"] and out["score"].get("accuracy") == 1.0
+        ok = out["passed"]
+        failed = out["score"].get("evaluation_errors")
+        if failed and out["validation"]["valid"]:
+            print(f"a policy failed while Cedar evaluated it, on {failed} of {out['score']['cases']} cases. Cedar skips"
+                  " a policy that fails, so a forbid that fails forbids nothing. See error_messages in the result.",
+                  file=sys.stderr)
     elif args.cmd == "redteam":
         from . import redteam
 

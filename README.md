@@ -170,7 +170,7 @@ export OPENROUTER_API_KEY=...
 cedar-parity draft --provider openai --model amazon/ergo-1.0 --effort medium
 ```
 
-Each run writes JSON to `results/`: accuracy, **false permits**, false denies, repair rounds,
+Each run writes JSON to `results/`: accuracy, **false permits**, false denies, evaluation errors, repair rounds,
 input, cached, output and reasoning tokens, p50/p95 and slowest-call latency, truncations and
 `cost_usd`. A draft's final policy is saved beside it as a `.cedar` file of the same name.
 It also records what is needed to compare or repeat the run: the cedar-parity version, model,
@@ -400,6 +400,12 @@ class MySpec:
     def expected(self, case: Case) -> bool: ...    # call your existing code
 ```
 
+Then `check(MySpec(), policies)` returns the result. Read `passed`, not `accuracy`: `passed`
+also needs the policies to be valid and no policy to fail while Cedar evaluates it. Cedar skips
+a policy that fails, for example on an integer overflow or an attribute your entities lack, so
+a `forbid` can stop working while every decision still matches. `score.evaluation_errors` counts
+the cases this happened on, and `score.error_messages` names the errors.
+
 Point the red team at your own evaluator to check it against real Cedar:
 
 ```python
@@ -446,6 +452,7 @@ What cedar-parity defends against, and where each claim is tested:
 | Threat | What stops it | Tested in |
 |---|---|---|
 | A drafted policy permits what your code denies, or denies what it permits | Every draft is replayed through real Cedar against the code on every case, and one mismatch fails it | [`test_check.py`](tests/test_check.py) |
+| A policy fails while Cedar evaluates it, so Cedar skips it and a `forbid` forbids nothing | An evaluation error on any case fails the check, even when every decision matches | [`test_check.py`](tests/test_check.py) |
 | An instruction hidden in the code tells the model to add a permit | The check runs the code, not its comments, so an obeyed instruction shows up as a false permit | [`test_runs.py`](tests/test_runs.py) |
 | A "Cedar-compatible" evaluator fails open | The red team compares it with real Cedar on 14 traps and on random policies | [`test_check.py`](tests/test_check.py) |
 | An agent is talked into a tool call its role does not allow | Cedar decides before the call runs, and anything Cedar cannot decide is a deny | [`test_guard.py`](tests/test_guard.py) |
